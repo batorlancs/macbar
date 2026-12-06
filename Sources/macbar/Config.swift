@@ -3,7 +3,11 @@ import Foundation
 /// Everything you are likely to tune that is not a colour or a view.
 enum Config {
     // Bar geometry (points).
+    /// Height of the bar on a display without a notch. With a notch the bar
+    /// is as tall as the notch, and the pills end where the notch ends.
     static let barHeight: CGFloat = 32
+    /// Extra window height under the pills, so their glass edge is not cut off.
+    static let bottomMargin: CGFloat = 4
     static let edgePadding: CGFloat = 23
     static let pillSpacing: CGFloat = 5
     /// Space kept free in the middle of a display with a notch.

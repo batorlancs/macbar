@@ -22,12 +22,12 @@ enum Theme {
     static let violet = color("violet", "#929fbf")
     static let brightRed = color("bright_red", "#e46876")
 
-    static let pillHeight: CGFloat = 22
-    static let pillRadius: CGFloat = 7
+    static let pillHeight: CGFloat = 26
+    static let pillRadius: CGFloat = 8
     /// Set to a family name ("Iosevka Nerd Font") to leave the system font.
     static let fontFamily: String? = nil
 
-    static func font(_ size: CGFloat = 11.5, _ weight: Font.Weight = .medium) -> Font {
+    static func font(_ size: CGFloat = 12, _ weight: Font.Weight = .medium) -> Font {
         if let fontFamily {
             return .custom(fontFamily, fixedSize: size).weight(weight)
         }
@@ -39,7 +39,7 @@ enum Theme {
     static let glass = true
 
     /// Symbols inside a pill.
-    static let symbol = Font.system(size: 11, weight: .semibold)
+    static let symbol = Font.system(size: 12, weight: .semibold)
 
     static let spring = Animation.spring(duration: 0.35, bounce: 0.2)
 
@@ -77,7 +77,7 @@ extension Color {
 /// The rounded background every widget sits in. Brightens under the pointer.
 struct Pill: ViewModifier {
     var fill: Color = Theme.bg4
-    var padding: CGFloat = 7
+    var padding: CGFloat = 8
     @State private var hovering = false
 
     func body(content: Content) -> some View {
@@ -114,7 +114,7 @@ private struct PillBackground: ViewModifier {
 }
 
 extension View {
-    func pill(fill: Color = Theme.bg4, padding: CGFloat = 7) -> some View {
+    func pill(fill: Color = Theme.bg4, padding: CGFloat = 8) -> some View {
         modifier(Pill(fill: fill, padding: padding))
     }
 }

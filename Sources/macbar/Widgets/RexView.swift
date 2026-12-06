@@ -47,7 +47,7 @@ private struct GroupView: View {
     var body: some View {
         HStack(spacing: 5) {
             Text(short(group.name))
-                .font(Theme.font(11.5, .bold))
+                .font(Theme.font(12, .bold))
                 .foregroundStyle(color(group.main, idle: Theme.text))
             if let main = group.main { StatusGlyph(priority: main) }
             ForEach(group.worktrees) { worktree in
@@ -58,7 +58,7 @@ private struct GroupView: View {
                     StatusGlyph(priority: worktree.priority)
                 }
                 .padding(.horizontal, 5)
-                .frame(height: 15)
+                .frame(height: 17)
                 .background(RoundedRectangle(cornerRadius: 4, style: .continuous).fill(.white.opacity(0.08)))
                 .transition(.scale(scale: 0.7).combined(with: .opacity))
             }
@@ -106,7 +106,7 @@ private struct StatusGlyph: View {
                 EmptyView()
             }
         }
-        .font(.system(size: 10, weight: .bold))
+        .font(.system(size: 11, weight: .bold))
         .transition(.scale(scale: 0.4).combined(with: .opacity))
     }
 }

@@ -103,10 +103,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func place() {
         guard let screen = NSScreen.screens.first else { return }
         let frame = screen.frame
+        let notch = screen.safeAreaInsets.top
+        let height = (notch > 0 ? notch : Config.barHeight) + Config.bottomMargin
         panel.setFrame(
-            NSRect(x: frame.minX, y: frame.maxY - Config.barHeight, width: frame.width, height: Config.barHeight),
+            NSRect(x: frame.minX, y: frame.maxY - height, width: frame.width, height: height),
             display: true)
-        geometry.notchWidth = screen.safeAreaInsets.top > 0 ? Config.notchWidth : Config.pillSpacing
+        geometry.notchWidth = notch > 0 ? Config.notchWidth : Config.pillSpacing
     }
 
     private func handle(_ command: [String]) {

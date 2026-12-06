@@ -8,7 +8,7 @@ struct FrontAppView: View {
         if !apps.front.isEmpty {
             HStack(spacing: 6) {
                 Text(apps.front)
-                    .font(Theme.font(11.5, .bold))
+                    .font(Theme.font(12, .bold))
                     .lineLimit(1)
                     .truncationMode(.tail)
                     .frame(maxWidth: 150)
@@ -20,7 +20,7 @@ struct FrontAppView: View {
                         .monospacedDigit()
                         .contentTransition(.numericText())
                         .padding(.horizontal, 4.5)
-                        .frame(height: 14)
+                        .frame(height: 16)
                         .background(Capsule().fill(Theme.bg0.opacity(0.22)))
                         .transition(.scale(scale: 0.5).combined(with: .opacity))
                 }
@@ -47,7 +47,7 @@ struct SlotsView: View {
                         .monospacedDigit()
                         .foregroundStyle(dimmed ? Theme.faint : Theme.subtext)
                         .contentTransition(.numericText())
-                        .frame(width: 14, height: 14)
+                        .frame(width: 16, height: 16)
                         .background(RoundedRectangle(cornerRadius: 4, style: .continuous).fill(.white.opacity(0.08)))
                     Text(app)
                         .font(Theme.font())

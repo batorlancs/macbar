@@ -113,7 +113,7 @@ struct StatsView: View {
         let width: CGFloat = 18
         return VStack(spacing: 2) {
             Image(systemName: symbol)
-                .font(.system(size: 10, weight: .semibold))
+                .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(color)
             Capsule()
                 .fill(.white.opacity(0.14))
@@ -192,33 +192,26 @@ struct BatteryView: View {
     }
 }
 
-/// The date in the region's own order. Click: Calendar.
-struct DateView: View {
+/// Date and time in one pill, the date in the region's own order. Click: Calendar.
+struct ClockView: View {
+    private let clock = Clock.shared
+
     var body: some View {
-        HStack(spacing: 5) {
-            Image(systemName: "calendar")
-                .font(Theme.symbol)
-                .foregroundStyle(Theme.red)
-            Text(Clock.shared.date)
+        HStack(spacing: 7) {
+            Text(clock.date)
                 .font(Theme.font())
-                .foregroundStyle(Theme.text)
+                .foregroundStyle(.white.opacity(0.8))
+            Text(clock.time)
+                .font(Theme.font(12.5, .bold))
+                .monospacedDigit()
+                .foregroundStyle(.white)
+                .contentTransition(.numericText())
+                .animation(Theme.spring, value: clock.time)
         }
-        .pill()
+        .pill(fill: Theme.blue.opacity(0.4))
         .onTapGesture {
             Task { await Shell.run("/usr/bin/open", ["-b", "com.apple.iCal"]) }
         }
-    }
-}
-
-struct TimeView: View {
-    var body: some View {
-        Text(Clock.shared.time)
-            .font(Theme.font(12, .bold))
-            .monospacedDigit()
-            .foregroundStyle(.white)
-            .contentTransition(.numericText())
-            .animation(Theme.spring, value: Clock.shared.time)
-            .pill(fill: Theme.blue.opacity(0.4))
     }
 }
 
