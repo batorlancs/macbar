@@ -1,0 +1,16 @@
+#!/bin/sh
+# Build macbar and (re)start it. Logs go to /tmp/macbar.log.
+#
+# Without Xcode, the macOS 27 SDK cannot build SwiftUI: its @State is a macro
+# whose compiler plugin only ships with Xcode. The 26 SDK of the Command Line
+# Tools has no such macro, so build against that one when Xcode is missing.
+cd "$(dirname "$0")" || exit 1
+sdk=/Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk
+if ! xcode-select -p | grep -q Xcode && [ -d "$sdk" ]; then
+    export SDKROOT="$sdk"
+fi
+swift build -c release || exit 1
+.build/release/macbar quit 2>/dev/null
+sleep 0.3
+nohup .build/release/macbar >/tmp/macbar.log 2>&1 &
+echo "macbar running (pid $!)"
