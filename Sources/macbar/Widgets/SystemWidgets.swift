@@ -39,7 +39,7 @@ struct ServicesView: View {
 /// the system menu bar keeps them. Each part has its own click.
 struct SystemGroupView: View {
     var body: some View {
-        HStack(spacing: 11) {
+        HStack(spacing: 12) {
             KeyboardView()
             VolumeView()
             WiFiView()
@@ -55,11 +55,11 @@ struct KeyboardView: View {
 
     var body: some View {
         Text(keyboard.badge)
-            .font(.system(size: 9.5, weight: .heavy))
+            .font(.system(size: 10.5, weight: .heavy))
             .contentTransition(.numericText())
             .foregroundStyle(Theme.bg0)
             .padding(.horizontal, 3)
-            .frame(minWidth: 16, minHeight: 13)
+            .frame(minWidth: 18, minHeight: 15)
             .background(RoundedRectangle(cornerRadius: 3.5, style: .continuous).fill(Theme.text))
             .contentShape(Rectangle())
             .pointerTap { keyboard.selectNext() }
@@ -119,10 +119,10 @@ struct StatsView: View {
     }
 
     private func meter(_ symbol: String, _ percent: Int) -> some View {
-        let height: CGFloat = 13
+        let height: CGFloat = 15
         return HStack(spacing: 3.5) {
             Image(systemName: symbol)
-                .font(.system(size: 11, weight: .medium))
+                .font(.system(size: 12.5, weight: .medium))
                 .foregroundStyle(.white.opacity(0.85))
             Capsule()
                 .fill(.white.opacity(0.18))
@@ -137,12 +137,12 @@ struct StatsView: View {
     }
 }
 
-/// Everything right of the notch in one pill that runs to the edge of the
+/// Everything right of the notch in one group that runs to the edge of the
 /// screen: the services at its start, then memory and CPU, the system
 /// items and the clock at its end.
 struct RightView: View {
     var body: some View {
-        HStack(spacing: 11) {
+        HStack(spacing: 13) {
             ServicesView()
             Spacer(minLength: 0)
             StatsView()
@@ -176,7 +176,7 @@ struct BatteryView: View {
 
     var body: some View {
         if let percent = battery.percent {
-            let width: CGFloat = 24, height: CGFloat = 12
+            let width: CGFloat = 26, height: CGFloat = 13
             let low = percent < 10 && !battery.onAC
             HStack(spacing: 1) {
                 ZStack(alignment: .leading) {
@@ -186,7 +186,7 @@ struct BatteryView: View {
                         .frame(width: max(2, width * CGFloat(percent) / 100))
                     if battery.onAC {
                         Image(systemName: "bolt.fill")
-                            .font(.system(size: 8.5, weight: .black))
+                            .font(.system(size: 9, weight: .black))
                             .foregroundStyle(Theme.bg0)
                             .frame(width: width)
                             .transition(.scale.combined(with: .opacity))
@@ -216,7 +216,7 @@ struct ClockView: View {
                 .font(Theme.font())
                 .foregroundStyle(.white.opacity(0.8))
             Text(clock.time)
-                .font(Theme.font(12.5, .bold))
+                .font(Theme.font(13.5, .bold))
                 .monospacedDigit()
                 .foregroundStyle(.white)
                 .contentTransition(.numericText())

@@ -27,19 +27,27 @@ enum Theme {
     /// Set to a family name ("Iosevka Nerd Font") to leave the system font.
     static let fontFamily: String? = nil
 
-    static func font(_ size: CGFloat = 12, _ weight: Font.Weight = .medium) -> Font {
+    static func font(_ size: CGFloat = 13, _ weight: Font.Weight = .medium) -> Font {
         if let fontFamily {
             return .custom(fontFamily, fixedSize: size).weight(weight)
         }
         return .system(size: size, weight: weight)
     }
 
-    /// Liquid Glass pills: the wallpaper shows through them. false brings
-    /// back the solid grey ones.
-    static let glass = true
+    /// What the two groups of the bar sit in.
+    enum Container {
+        /// Nothing: text and symbols straight on the wallpaper.
+        case none
+        /// Liquid Glass pills: the wallpaper shows through them.
+        case glass
+        /// Solid grey pills.
+        case solid
+    }
+
+    static let container = Container.none
 
     /// Symbols inside a pill.
-    static let symbol = Font.system(size: 12, weight: .semibold)
+    static let symbol = Font.system(size: 13, weight: .semibold)
 
     static let spring = Animation.spring(duration: 0.35, bounce: 0.2)
 
@@ -74,37 +82,46 @@ extension Color {
     }
 }
 
-/// The rounded glass background a group of widgets sits in. Brightens under
-/// the pointer.
+/// What a group of widgets sits in, by Theme.container: nothing, Liquid
+/// Glass or a solid fill. A container brightens under the pointer.
 struct Pill: ViewModifier {
     var padding: CGFloat = 8
     @State private var hovering = false
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: Theme.pillRadius, style: .continuous)
-        content
-            .padding(.horizontal, padding)
-            .frame(height: Theme.pillHeight)
-            .modifier(PillBackground(hovering: hovering))
-            .brightness(hovering ? 0.05 : 0)
-            .contentShape(shape)
-            .pointerHover { hovering = $0 }
-            .animation(.easeOut(duration: 0.15), value: hovering)
-    }
-}
-
-/// Liquid Glass or a solid fill, by Theme.glass.
-private struct PillBackground: ViewModifier {
-    var hovering: Bool
-
-    func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: Theme.pillRadius, style: .continuous)
-        if Theme.glass {
-            content.glassEffect(.clear, in: shape)
-        } else {
+        switch Theme.container {
+        case .none:
             content
+                // Clear of the system's microphone dot in the corner.
+                .padding(.horizontal, 6)
+                .frame(height: Theme.pillHeight)
+                // Keeps light text readable on a bright wallpaper.
+                .shadow(color: .black.opacity(0.55), radius: 2, y: 0.5)
+        case .glass:
+            framed(content).glassEffect(.clear, in: shape).modifier(hover)
+        case .solid:
+            framed(content)
                 .background(shape.fill(Theme.bg4))
                 .overlay(shape.strokeBorder(.white.opacity(hovering ? 0.25 : 0.08), lineWidth: 0.5))
+                .modifier(hover)
+        }
+    }
+
+    private func framed(_ content: Content) -> some View {
+        content.padding(.horizontal, padding).frame(height: Theme.pillHeight)
+    }
+
+    private var hover: some ViewModifier { Hover(hovering: $hovering) }
+
+    private struct Hover: ViewModifier {
+        @Binding var hovering: Bool
+
+        func body(content: Content) -> some View {
+            content
+                .brightness(hovering ? 0.05 : 0)
+                .pointerHover { hovering = $0 }
+                .animation(.easeOut(duration: 0.15), value: hovering)
         }
     }
 }

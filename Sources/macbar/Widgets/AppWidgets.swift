@@ -11,11 +11,11 @@ struct SlotsView: View {
                 let dimmed = app == apps.current
                 HStack(spacing: 6) {
                     Text("\(index + 1)")
-                        .font(Theme.font(9.5, .bold))
+                        .font(Theme.font(10.5, .bold))
                         .monospacedDigit()
                         .foregroundStyle(dimmed ? Theme.faint : Theme.subtext)
                         .contentTransition(.numericText())
-                        .frame(width: 16, height: 16)
+                        .frame(width: 17, height: 17)
                         .background(RoundedRectangle(cornerRadius: 4, style: .continuous).fill(.white.opacity(0.08)))
                     Text(app)
                         .font(Theme.font())

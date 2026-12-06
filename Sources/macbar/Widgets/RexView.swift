@@ -77,7 +77,7 @@ private struct GroupView: View {
         HStack(spacing: 5) {
             HStack(spacing: 5) {
                 Text(short(group.name))
-                    .font(Theme.font(12, .bold))
+                    .font(Theme.font(13, .bold))
                     .foregroundStyle(group.main.statusColor ?? Theme.text)
                 if let main = group.main { StatusGlyph(priority: main) }
             }
@@ -87,7 +87,7 @@ private struct GroupView: View {
 
             if !group.worktrees.isEmpty {
                 Image(systemName: "arrow.triangle.branch")
-                    .font(.system(size: 9, weight: .bold))
+                    .font(.system(size: 10, weight: .bold))
                     .foregroundStyle(Theme.muted)
                 ForEach(group.worktrees) { worktree in
                     Group {
@@ -112,17 +112,19 @@ private struct GroupView: View {
 
     private func chip(_ worktree: Rex.Checkout) -> some View {
         let color = Optional(worktree.priority).statusColor
+        let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
         return HStack(spacing: 4) {
             Text(short(worktree.name))
-                .font(Theme.font(10.5, .semibold))
+                .font(Theme.font(11.5, .semibold))
                 .foregroundStyle(color ?? Theme.subtext)
             StatusGlyph(priority: worktree.priority)
         }
-        .padding(.horizontal, 5)
-        .frame(height: 17)
-        .background(
-            RoundedRectangle(cornerRadius: 4.5, style: .continuous)
-                .fill(color?.opacity(0.18) ?? .white.opacity(0.08)))
+        .padding(.horizontal, 7)
+        .frame(height: 20)
+        // Glass keeps the name readable on any wallpaper; an active worktree
+        // adds a wash of its status colour under it.
+        .background(shape.fill(color?.opacity(0.22) ?? .clear))
+        .glassEffect(.clear, in: shape)
     }
 
     private func short(_ name: String) -> String {
@@ -162,7 +164,7 @@ struct StatusGlyph: View {
                 EmptyView()
             }
         }
-        .font(.system(size: 11, weight: .bold))
+        .font(.system(size: 12, weight: .bold))
         .transition(.scale(scale: 0.4).combined(with: .opacity))
     }
 }
@@ -171,7 +173,7 @@ struct StatusGlyph: View {
 /// costs the app nothing while it runs.
 struct Spinner: NSViewRepresentable {
     var color: Color
-    var size: CGFloat = 10
+    var size: CGFloat = 11
 
     func makeNSView(context: Context) -> SpinnerView { SpinnerView() }
 
