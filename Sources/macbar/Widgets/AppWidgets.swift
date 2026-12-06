@@ -1,38 +1,5 @@
 import SwiftUI
 
-/// Front app in the bright glass pill, with its window count when it has several.
-struct FrontAppView: View {
-    private let apps = Apps.shared
-
-    var body: some View {
-        if !apps.front.isEmpty {
-            HStack(spacing: 6) {
-                Text(apps.front)
-                    .font(Theme.font(12, .bold))
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                    .frame(maxWidth: 150)
-                    .fixedSize()
-                    .contentTransition(.interpolate)
-                if apps.frontWindows >= 2 {
-                    Text("\(apps.frontWindows)")
-                        .font(Theme.font(10, .bold))
-                        .monospacedDigit()
-                        .contentTransition(.numericText())
-                        .padding(.horizontal, 4.5)
-                        .frame(height: 16)
-                        .background(Capsule().fill(.white.opacity(0.2)))
-                        .transition(.scale(scale: 0.5).combined(with: .opacity))
-                }
-            }
-            .foregroundStyle(.white)
-            .pill(bright: true)
-            .animation(Theme.spring, value: apps.front)
-            .animation(Theme.spring, value: apps.frontWindows)
-        }
-    }
-}
-
 /// Running apps in fixed numbered slots, shown while option is held.
 /// Click or `macbar focus N` focuses slot N.
 struct SlotsView: View {

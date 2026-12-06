@@ -1,7 +1,7 @@
 import AppKit
 import ApplicationServices
 
-/// The front app, its window count and the numbered app slots.
+/// The numbered app slots, and the front app they are built from.
 ///
 /// An app takes the lowest free slot the first time it comes to the front and
 /// keeps it until it quits or closes its last window; the slots after it then
@@ -13,7 +13,6 @@ final class Apps {
     static let shared = Apps()
 
     private(set) var front = ""
-    private(set) var frontWindows = 0
     private(set) var slots: [String] = []
     /// The front app if it may hold a slot, else empty. Its pill is dimmed.
     private(set) var current = ""
@@ -64,9 +63,7 @@ final class Apps {
             next.append(eligible)
         }
 
-        let windows = counts[name]?.visible ?? 0
         if front != name { front = name }
-        if frontWindows != windows { frontWindows = windows }
         if current != eligible { current = eligible }
         if slots != next {
             slots = next

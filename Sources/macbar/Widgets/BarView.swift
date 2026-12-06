@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// The whole bar. Two layers share the width:
-///   centre  left of the notch: the front app, then the Rex agents filling
-///           the space up to the notch. While option is held the numbered
+///   centre  left of the notch: the Rex agents, filling the space from the
+///           edge of the screen to the notch. While option is held the numbered
 ///           app slots take the agents' place. Right of the notch: services.
 ///   right   memory, CPU, then keyboard, volume, Wi-Fi, battery, date and time
 ///
@@ -17,7 +17,6 @@ struct BarView: View {
         ZStack(alignment: .bottom) {
             HStack(alignment: .bottom, spacing: 0) {
                 HStack(spacing: Config.pillSpacing) {
-                    FrontAppView()
                     ZStack(alignment: .leading) {
                         if modifiers.optionHeld {
                             SlotsView()

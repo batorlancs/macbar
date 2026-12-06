@@ -38,7 +38,7 @@ enum Theme {
     /// back the solid grey ones.
     static let glass = true
 
-    /// How much white the bright glass (front app, clock) carries.
+    /// How much white the bright glass (the clock) carries.
     static let brightGlass = 0.22
 
     /// Symbols inside a pill.
@@ -78,7 +78,7 @@ extension Color {
 }
 
 /// The rounded background every widget sits in. Brightens under the pointer.
-/// `bright` is the lighter glass of the front app and the clock.
+/// `bright` is the lighter glass of the clock.
 struct Pill: ViewModifier {
     var bright = false
     var padding: CGFloat = 8
