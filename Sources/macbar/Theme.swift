@@ -38,9 +38,6 @@ enum Theme {
     /// back the solid grey ones.
     static let glass = true
 
-    /// How much white the bright glass (the clock) carries.
-    static let brightGlass = 0.22
-
     /// Symbols inside a pill.
     static let symbol = Font.system(size: 12, weight: .semibold)
 
@@ -77,10 +74,9 @@ extension Color {
     }
 }
 
-/// The rounded background every widget sits in. Brightens under the pointer.
-/// `bright` is the lighter glass of the clock.
+/// The rounded glass background a group of widgets sits in. Brightens under
+/// the pointer.
 struct Pill: ViewModifier {
-    var bright = false
     var padding: CGFloat = 8
     @State private var hovering = false
 
@@ -89,7 +85,7 @@ struct Pill: ViewModifier {
         content
             .padding(.horizontal, padding)
             .frame(height: Theme.pillHeight)
-            .modifier(PillBackground(bright: bright, hovering: hovering))
+            .modifier(PillBackground(hovering: hovering))
             .brightness(hovering ? 0.05 : 0)
             .contentShape(shape)
             .pointerHover { hovering = $0 }
@@ -97,28 +93,31 @@ struct Pill: ViewModifier {
     }
 }
 
-/// Liquid Glass or a solid fill, by Theme.glass. Bright glass is the same
-/// clear glass over a thin white wash, so the wallpaper still shows through.
+/// Liquid Glass or a solid fill, by Theme.glass.
 private struct PillBackground: ViewModifier {
-    var bright: Bool
     var hovering: Bool
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: Theme.pillRadius, style: .continuous)
-        if !Theme.glass {
-            content
-                .background(shape.fill(bright ? Theme.gray : Theme.bg4))
-                .overlay(shape.strokeBorder(.white.opacity(hovering ? 0.25 : 0.08), lineWidth: 0.5))
-        } else if bright {
-            content.background(shape.fill(.white.opacity(Theme.brightGlass))).glassEffect(.clear, in: shape)
-        } else {
+        if Theme.glass {
             content.glassEffect(.clear, in: shape)
+        } else {
+            content
+                .background(shape.fill(Theme.bg4))
+                .overlay(shape.strokeBorder(.white.opacity(hovering ? 0.25 : 0.08), lineWidth: 0.5))
         }
     }
 }
 
 extension View {
-    func pill(bright: Bool = false, padding: CGFloat = 8) -> some View {
-        modifier(Pill(bright: bright, padding: padding))
+    func pill(padding: CGFloat = 8) -> some View {
+        modifier(Pill(padding: padding))
+    }
+}
+
+/// The thin line between groups inside a pill.
+struct PillDivider: View {
+    var body: some View {
+        Capsule().fill(.white.opacity(0.14)).frame(width: 1, height: 12)
     }
 }

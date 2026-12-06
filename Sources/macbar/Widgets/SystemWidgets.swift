@@ -1,8 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Tailscale (with its active peer count), Docker, caffeinate and Keep Awake
-/// in one pill. Each symbol is coloured while its service runs, muted otherwise.
+/// Tailscale (with its active peer count), Docker, caffeinate and Keep Awake. Each symbol is coloured while its service runs, muted otherwise.
 struct ServicesView: View {
     private let services = Services.shared
 
@@ -23,7 +22,6 @@ struct ServicesView: View {
             light("cup.and.saucer.fill", on: services.caffeinate, color: Theme.yellow)
             light("moon.fill", on: services.keepAwake, color: Theme.red)
         }
-        .pill()
         .animation(Theme.spring, value: services.tailscale)
         .animation(Theme.spring, value: services.tailscalePeers)
     }
@@ -37,7 +35,7 @@ struct ServicesView: View {
     }
 }
 
-/// Keyboard layout, volume, Wi-Fi and battery in one pill, in the order
+/// Keyboard layout, volume, Wi-Fi and battery, in the order
 /// the system menu bar keeps them. Each part has its own click.
 struct SystemGroupView: View {
     var body: some View {
@@ -47,7 +45,6 @@ struct SystemGroupView: View {
             WiFiView()
             BatteryView()
         }
-        .pill()
     }
 }
 
@@ -109,34 +106,52 @@ struct VolumeView: View {
     }
 }
 
-/// Memory and CPU, each in its own square: the symbol fills the square and
-/// a level bar runs along its bottom edge. Hover for the number.
+/// Memory and CPU: a small symbol with a thin meter beside it that fills
+/// from the bottom.
 struct StatsView: View {
     private let stats = SystemStats.shared
 
     var body: some View {
-        gauge("memorychip", stats.memory)
-        gauge("cpu", stats.cpu)
+        HStack(spacing: 9) {
+            meter("memorychip", stats.memory)
+            meter("cpu", stats.cpu)
+        }
     }
 
-    private func gauge(_ symbol: String, _ percent: Int) -> some View {
-        let side = Theme.pillHeight, bar: CGFloat = 3
-        return Image(systemName: symbol)
-            .font(.system(size: 14, weight: .medium))
-            .foregroundStyle(.white)
-            .frame(width: side, height: side - bar)
-            .padding(.bottom, bar)
-            .overlay(alignment: .bottomLeading) {
-                ZStack(alignment: .leading) {
-                    Rectangle().fill(.white.opacity(0.14))
-                    Rectangle().fill(.white).frame(width: side * CGFloat(min(percent, 100)) / 100)
+    private func meter(_ symbol: String, _ percent: Int) -> some View {
+        let height: CGFloat = 13
+        return HStack(spacing: 3.5) {
+            Image(systemName: symbol)
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(.white.opacity(0.85))
+            Capsule()
+                .fill(.white.opacity(0.18))
+                .frame(width: 3, height: height)
+                .overlay(alignment: .bottom) {
+                    Capsule()
+                        .fill(.white)
+                        .frame(height: max(3, height * CGFloat(min(percent, 100)) / 100))
                 }
-                .frame(width: side, height: bar)
-            }
-            // Clip the bar to the pill's corners before the glass goes behind it.
-            .clipShape(RoundedRectangle(cornerRadius: Theme.pillRadius, style: .continuous))
-            .pill(padding: 0)
-            .animation(Theme.spring, value: percent)
+                .animation(Theme.spring, value: percent)
+        }
+    }
+}
+
+/// Everything right of the notch in one pill that runs to the edge of the
+/// screen: the services at its start, then memory and CPU, the system
+/// items and the clock at its end.
+struct RightView: View {
+    var body: some View {
+        HStack(spacing: 11) {
+            ServicesView()
+            Spacer(minLength: 0)
+            StatsView()
+            PillDivider()
+            SystemGroupView()
+            PillDivider()
+            ClockView()
+        }
+        .pill()
     }
 }
 
@@ -191,7 +206,7 @@ struct BatteryView: View {
     }
 }
 
-/// Date and time in one pill, the date in the region's own order. Click: Calendar.
+/// Date and time, the date in the region's own order. Click: Calendar.
 struct ClockView: View {
     private let clock = Clock.shared
 
@@ -207,7 +222,7 @@ struct ClockView: View {
                 .contentTransition(.numericText())
                 .animation(Theme.spring, value: clock.time)
         }
-        .pill(bright: true)
+        .contentShape(Rectangle())
         .pointerTap {
             Task { await Shell.run("/usr/bin/open", ["-b", "com.apple.iCal"]) }
         }

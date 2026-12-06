@@ -37,8 +37,8 @@ macbar trigger rex      # reload Rex agents now
 | `Sources/macbar/Data/` | data sources (`@Observable`, one shared instance each) |
 | `Sources/macbar/Widgets/` | the views; `BarView.swift` arranges them |
 
-To add a widget: write a view, read a data source in its `body`, end it with `.pill()`, and put
-it in one of the stacks in `BarView`.
+To add a widget: write a view, read a data source in its `body`, and put it inside `RightView`
+(the pill right of the notch), or end it with `.pill()` for a pill of its own in `BarView`.
 
 Hover and clicks: use `.pointerHover { inside in }` and `.pointerTap { }`, not SwiftUI's
 `onHover` and `onTapGesture`. The system keeps an invisible window over the top of the screen for

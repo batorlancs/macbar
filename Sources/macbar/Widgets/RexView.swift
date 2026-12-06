@@ -51,20 +51,16 @@ struct RexView: View {
                 note("no agents")
             case .groups(let groups, let hidden):
                 ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
-                    if index > 0 { divider }
+                    if index > 0 { PillDivider() }
                     GroupView(group: group, collapseIdle: level.collapseIdle, limit: level.limit)
                         .transition(.scale(scale: 0.8).combined(with: .opacity))
                 }
                 if hidden > 0 {
-                    divider
+                    PillDivider()
                     note("+\(hidden)")
                 }
             }
         }
-    }
-
-    private var divider: some View {
-        Capsule().fill(.white.opacity(0.14)).frame(width: 1, height: 12)
     }
 
     private func note(_ text: String) -> some View {
