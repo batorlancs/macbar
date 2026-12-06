@@ -33,11 +33,17 @@ macbar trigger rex      # reload Rex agents now
 | `Sources/macbar/main.swift` | CLI, the panel, command handling |
 | `Sources/macbar/Config.swift` | sizes, app lists, paths, limits |
 | `Sources/macbar/Theme.swift` | palette, fonts, `.pill()` |
+| `Sources/macbar/Pointer.swift` | hover and clicks for the bar |
 | `Sources/macbar/Data/` | data sources (`@Observable`, one shared instance each) |
 | `Sources/macbar/Widgets/` | the views; `BarView.swift` arranges them |
 
 To add a widget: write a view, read a data source in its `body`, end it with `.pill()`, and put
-it in one of the three stacks in `BarView`.
+it in one of the stacks in `BarView`.
+
+Hover and clicks: use `.pointerHover { inside in }` and `.pointerTap { }`, not SwiftUI's
+`onHover` and `onTapGesture`. The system keeps an invisible window over the top of the screen for
+the hidden menu bar, and it takes every pointer event there, so the bar watches the pointer
+system-wide instead (`Pointer.swift`). Tooltips (`.help`) do not work for the same reason.
 
 The palette defaults to the dotfiles' `colors.toml`. `~/.config/macbar/colors.toml` with the same
 `token = "#rrggbb"` lines overrides it at startup.

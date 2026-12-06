@@ -65,7 +65,7 @@ struct KeyboardView: View {
             .frame(minWidth: 16, minHeight: 13)
             .background(RoundedRectangle(cornerRadius: 3.5, style: .continuous).fill(Theme.text))
             .contentShape(Rectangle())
-            .onTapGesture { keyboard.selectNext() }
+            .pointerTap { keyboard.selectNext() }
             .animation(Theme.spring, value: keyboard.badge)
     }
 }
@@ -96,7 +96,7 @@ struct VolumeView: View {
             }
         }
         .contentShape(Rectangle())
-        .onTapGesture { openSettings("com.apple.Sound-Settings.extension") }
+        .pointerTap { openSettings("com.apple.Sound-Settings.extension") }
         .animation(Theme.spring, value: showValue)
         .animation(Theme.spring, value: volume.percent)
         .task(id: volume.percent) {
@@ -115,8 +115,8 @@ struct StatsView: View {
     private let stats = SystemStats.shared
 
     var body: some View {
-        gauge("memorychip", stats.memory).help("Memory \(stats.memory)%")
-        gauge("cpu", stats.cpu).help("CPU \(stats.cpu)%")
+        gauge("memorychip", stats.memory)
+        gauge("cpu", stats.cpu)
     }
 
     private func gauge(_ symbol: String, _ percent: Int) -> some View {
@@ -150,7 +150,7 @@ struct WiFiView: View {
             .contentTransition(.symbolEffect(.replace))
             .animation(Theme.spring, value: connected)
             .contentShape(Rectangle())
-            .onTapGesture { openSettings("com.apple.wifi-settings-extension") }
+            .pointerTap { openSettings("com.apple.wifi-settings-extension") }
     }
 }
 
@@ -184,8 +184,7 @@ struct BatteryView: View {
                     .frame(width: 1.5, height: 4.5)
             }
             .contentShape(Rectangle())
-            .help("\(percent)%")
-            .onTapGesture { openSettings("com.apple.Battery-Settings.extension") }
+            .pointerTap { openSettings("com.apple.Battery-Settings.extension") }
             .animation(Theme.spring, value: percent)
             .animation(Theme.spring, value: battery.onAC)
         }
@@ -209,7 +208,7 @@ struct ClockView: View {
                 .animation(Theme.spring, value: clock.time)
         }
         .pill(bright: true)
-        .onTapGesture {
+        .pointerTap {
             Task { await Shell.run("/usr/bin/open", ["-b", "com.apple.iCal"]) }
         }
     }

@@ -41,9 +41,15 @@ final class BarPanel: NSPanel {
     override var canBecomeMain: Bool { false }
 }
 
-/// Lets a click act on the bar even though the bar never becomes the active app.
-final class BarHostingView<Content: View>: NSHostingView<Content> {
-    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+/// Hosts the SwiftUI views of a bar window and gives them a Pointer, which
+/// stands in for SwiftUI's hover and tap handling (see Pointer for why).
+final class BarHostingView: NSHostingView<AnyView> {
+    static func make(_ view: some View, underMenuBar: Bool = false) -> BarHostingView {
+        let pointer = Pointer()
+        let hosting = BarHostingView(rootView: AnyView(view.environment(pointer)))
+        PointerRouter.shared.add(hosting, pointer, underMenuBar: underMenuBar)
+        return hosting
+    }
 }
 
 @MainActor
@@ -71,7 +77,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Above the desktop, below every normal window: a full screen app covers the bar.
         panel.level = NSWindow.Level(rawValue: NSWindow.Level.normal.rawValue - 1)
         panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenNone]
-        panel.contentView = BarHostingView(rootView: BarView(geometry: geometry))
+        panel.contentView = BarHostingView.make(BarView(geometry: geometry), underMenuBar: true)
         place()
         panel.orderFrontRegardless()
 

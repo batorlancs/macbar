@@ -24,7 +24,6 @@ final class Rex {
         /// State of the agents in the main checkout, nil when there are none.
         let main: Priority?
         let worktrees: [Checkout]
-        let hiddenWorktrees: Int
         var id: String { name }
     }
 
@@ -61,11 +60,15 @@ final class Rex {
         }
     }
 
-    /// Bring Rex forward and jump to the agent that most needs attention.
-    func focusAgent() {
+    /// Bring Rex forward and jump to the agent that most needs attention:
+    /// among all of them, or within one repository or one of its checkouts.
+    func focus(group: String? = nil, checkout: String? = nil) {
+        var arguments = base + ["do", RexScripts.agentsPath, "focus=true"]
+        if let group { arguments.append("group=\(group)") }
+        if let checkout { arguments.append("checkout=\(checkout)") }
         Task {
             await Shell.run("/usr/bin/open", ["-b", Config.rexBundleID])
-            await Shell.run(Config.rex, base + ["do", RexScripts.agentsPath, "focus=true"], timeout: 10)
+            await Shell.run(Config.rex, arguments, timeout: 10)
         }
     }
 
@@ -103,8 +106,7 @@ final class Rex {
             return Group(
                 name: name,
                 main: checkouts[name]!["main"],
-                worktrees: Array(worktrees.prefix(Config.rexMaxWorktrees)),
-                hiddenWorktrees: max(0, worktrees.count - Config.rexMaxWorktrees))
+                worktrees: worktrees)
         }
         set(.groups(Array(groups.prefix(Config.rexMaxGroups)), hidden: max(0, groups.count - Config.rexMaxGroups)))
     }

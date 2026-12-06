@@ -143,6 +143,18 @@ if not rex.args.focus then
   return { agents = agents }
 end
 
+-- group=NAME (and checkout=NAME) narrow the choice to one repository (and
+-- one of its checkouts).
+if rex.args.group then
+  local kept = {}
+  for _, agent in ipairs(agents) do
+    if agent.group == rex.args.group and (not rex.args.checkout or agent.checkout == rex.args.checkout) then
+      kept[#kept + 1] = agent
+    end
+  end
+  agents = kept
+end
+
 -- focus=true: jump to the agent that most needs attention, blocked first,
 -- then done, working and idle (the focused one breaks ties), and have every
 -- Rex app show its session.

@@ -92,7 +92,7 @@ struct Pill: ViewModifier {
             .modifier(PillBackground(bright: bright, hovering: hovering))
             .brightness(hovering ? 0.05 : 0)
             .contentShape(shape)
-            .onHover { hovering = $0 }
+            .pointerHover { hovering = $0 }
             .animation(.easeOut(duration: 0.15), value: hovering)
     }
 }

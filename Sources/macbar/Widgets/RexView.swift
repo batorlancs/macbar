@@ -1,32 +1,49 @@
 import QuartzCore
 import SwiftUI
 
-/// Rex agents: one segment per repository, worktrees as chips after it.
+/// Rex agents: one segment per repository, its worktrees after a branch mark.
+///
 /// A name takes the colour of its most urgent agent; the glyph after it is
 /// red = needs attention, spinner = working, green check = done. Idle shows
-/// no glyph. A click jumps to the agent that most needs attention.
+/// no glyph. A worktree with something going on gets a chip tinted in that
+/// colour, so it stands out from the idle ones.
 ///
-/// The pill fills the space it is given (up to the notch). Names are shown in
-/// full while they fit in it, and get shorter step by step (Config.rexNameLimits) when it does not. Hover for
-/// the full names.
+/// The pill fills the space it is given (up to the notch) and picks the
+/// richest form that fits: every name in full; then idle worktrees as dots;
+/// then shorter and shorter names (Config.rexNameLimits).
+///
+/// Click a repository or a worktree to jump to its agent, anywhere else in
+/// the pill for the agent that most needs attention. Resting the pointer on
+/// the pill opens RexDetailView, the full list.
 struct RexView: View {
     private let rex = Rex.shared
+    @State private var frame = CGRect.zero
+
+    private struct Level: Hashable {
+        let collapseIdle: Bool
+        let limit: Int
+    }
+
+    private static let levels =
+        [Level(collapseIdle: false, limit: .max)] + Config.rexNameLimits.map { Level(collapseIdle: true, limit: $0) }
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            ForEach(Config.rexNameLimits, id: \.self) { limit in
-                content(limit)
+            ForEach(Self.levels, id: \.self) { level in
+                content(level)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .pill()
-        .help(summary)
-        .onTapGesture { rex.focusAgent() }
+        .pointerTap { rex.focus() }
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame = $0 }
+        .pointerHover { RexDetail.shared.pill(hovered: $0, frame: frame) }
+        .onDisappear { RexDetail.shared.pill(hovered: false, frame: frame) }
         .animation(Theme.spring, value: rex.status)
     }
 
-    private func content(_ limit: Int) -> some View {
-        HStack(spacing: 8) {
+    private func content(_ level: Level) -> some View {
+        HStack(spacing: 9) {
             switch rex.status {
             case .offline:
                 note("offline")
@@ -35,7 +52,7 @@ struct RexView: View {
             case .groups(let groups, let hidden):
                 ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
                     if index > 0 { divider }
-                    GroupView(group: group, limit: limit)
+                    GroupView(group: group, collapseIdle: level.collapseIdle, limit: level.limit)
                         .transition(.scale(scale: 0.8).combined(with: .opacity))
                 }
                 if hidden > 0 {
@@ -47,70 +64,89 @@ struct RexView: View {
     }
 
     private var divider: some View {
-        Capsule().fill(.white.opacity(0.14)).frame(width: 1, height: 11)
+        Capsule().fill(.white.opacity(0.14)).frame(width: 1, height: 12)
     }
 
     private func note(_ text: String) -> some View {
         Text(text).font(Theme.font()).foregroundStyle(Theme.muted)
     }
-
-    /// Every repository with its worktrees, unshortened, for the tooltip.
-    private var summary: String {
-        guard case .groups(let groups, _) = rex.status else { return "" }
-        return groups.map { group in
-            let names = (group.main == nil ? [] : ["main"]) + group.worktrees.map(\.name)
-            return "\(group.name): \(names.joined(separator: ", "))"
-        }.joined(separator: "\n")
-    }
 }
 
 private struct GroupView: View {
     let group: Rex.Group
+    let collapseIdle: Bool
     let limit: Int
 
     var body: some View {
         HStack(spacing: 5) {
-            Text(short(group.name))
-                .font(Theme.font(12, .bold))
-                .foregroundStyle(color(group.main, idle: Theme.text))
-            if let main = group.main { StatusGlyph(priority: main) }
-            ForEach(group.worktrees) { worktree in
-                HStack(spacing: 4) {
-                    Text(short(worktree.name))
-                        .font(Theme.font(10.5, .semibold))
-                        .foregroundStyle(color(worktree.priority, idle: Theme.subtext))
-                    StatusGlyph(priority: worktree.priority)
-                }
-                .padding(.horizontal, 5)
-                .frame(height: 17)
-                .background(RoundedRectangle(cornerRadius: 4, style: .continuous).fill(.white.opacity(0.08)))
-                .transition(.scale(scale: 0.7).combined(with: .opacity))
+            HStack(spacing: 5) {
+                Text(short(group.name))
+                    .font(Theme.font(12, .bold))
+                    .foregroundStyle(group.main.statusColor ?? Theme.text)
+                if let main = group.main { StatusGlyph(priority: main) }
             }
-            if group.hiddenWorktrees > 0 {
-                Text("+\(group.hiddenWorktrees)")
-                    .font(Theme.font(10.5, .semibold))
+            .frame(height: Theme.pillHeight)
+            .contentShape(Rectangle())
+            .pointerTap { Rex.shared.focus(group: group.name, checkout: group.main == nil ? nil : "main") }
+
+            if !group.worktrees.isEmpty {
+                Image(systemName: "arrow.triangle.branch")
+                    .font(.system(size: 9, weight: .bold))
                     .foregroundStyle(Theme.muted)
+                ForEach(group.worktrees) { worktree in
+                    Group {
+                        if collapseIdle && worktree.priority >= 3 {
+                            Circle()
+                                .fill(Theme.muted)
+                                .frame(width: 5, height: 5)
+                                .frame(width: 9, height: Theme.pillHeight)
+                        } else {
+                            chip(worktree)
+                        }
+                    }
+                    .contentShape(Rectangle())
+                    .pointerTap { Rex.shared.focus(group: group.name, checkout: worktree.name) }
+                    .transition(.scale(scale: 0.7).combined(with: .opacity))
+                }
             }
         }
         .lineLimit(1)
         .fixedSize()
     }
 
+    private func chip(_ worktree: Rex.Checkout) -> some View {
+        let color = Optional(worktree.priority).statusColor
+        return HStack(spacing: 4) {
+            Text(short(worktree.name))
+                .font(Theme.font(10.5, .semibold))
+                .foregroundStyle(color ?? Theme.subtext)
+            StatusGlyph(priority: worktree.priority)
+        }
+        .padding(.horizontal, 5)
+        .frame(height: 17)
+        .background(
+            RoundedRectangle(cornerRadius: 4.5, style: .continuous)
+                .fill(color?.opacity(0.18) ?? .white.opacity(0.08)))
+    }
+
     private func short(_ name: String) -> String {
         name.count > limit ? name.prefix(limit - 1) + "…" : name
     }
+}
 
-    private func color(_ priority: Rex.Priority?, idle: Color) -> Color {
-        switch priority {
+extension Optional where Wrapped == Rex.Priority {
+    /// The colour of a state worth noticing; nil for idle, unknown and absent.
+    var statusColor: Color? {
+        switch self {
         case 0: Theme.red
         case 1: Theme.yellow
         case 2: Theme.green
-        default: idle
+        default: nil
         }
     }
 }
 
-private struct StatusGlyph: View {
+struct StatusGlyph: View {
     let priority: Rex.Priority
 
     var body: some View {

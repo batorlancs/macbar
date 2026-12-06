@@ -58,7 +58,7 @@ struct SlotsView: View {
                         .fixedSize()
                 }
                 .pill(padding: 6)
-                .onTapGesture { apps.focus(slot: index + 1) }
+                .pointerTap { apps.focus(slot: index + 1) }
                 .transition(.scale(scale: 0.7).combined(with: .opacity))
             }
         }
