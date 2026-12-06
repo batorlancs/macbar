@@ -37,6 +37,20 @@ struct ServicesView: View {
     }
 }
 
+/// Keyboard layout, volume, Wi-Fi and battery in one pill, in the order
+/// the system menu bar keeps them. Each part has its own click.
+struct SystemGroupView: View {
+    var body: some View {
+        HStack(spacing: 11) {
+            KeyboardView()
+            VolumeView()
+            WiFiView()
+            BatteryView()
+        }
+        .pill()
+    }
+}
+
 /// The input menu's badge: the layout's letters on a light rounded square
 /// ("A" for ABC, else the language). Click: switch to the next layout.
 struct KeyboardView: View {
@@ -50,7 +64,7 @@ struct KeyboardView: View {
             .padding(.horizontal, 3)
             .frame(minWidth: 16, minHeight: 13)
             .background(RoundedRectangle(cornerRadius: 3.5, style: .continuous).fill(Theme.text))
-            .pill(padding: 6)
+            .contentShape(Rectangle())
             .onTapGesture { keyboard.selectNext() }
             .animation(Theme.spring, value: keyboard.badge)
     }
@@ -81,7 +95,7 @@ struct VolumeView: View {
                     .transition(.scale(scale: 0.4, anchor: .leading).combined(with: .opacity))
             }
         }
-        .pill()
+        .contentShape(Rectangle())
         .onTapGesture { openSettings("com.apple.Sound-Settings.extension") }
         .animation(Theme.spring, value: showValue)
         .animation(Theme.spring, value: volume.percent)
@@ -101,21 +115,21 @@ struct StatsView: View {
     private let stats = SystemStats.shared
 
     var body: some View {
-        gauge("memorychip", Theme.orange, stats.memory).help("Memory \(stats.memory)%")
-        gauge("cpu", Theme.violet, stats.cpu).help("CPU \(stats.cpu)%")
+        gauge("memorychip", stats.memory).help("Memory \(stats.memory)%")
+        gauge("cpu", stats.cpu).help("CPU \(stats.cpu)%")
     }
 
-    private func gauge(_ symbol: String, _ color: Color, _ percent: Int) -> some View {
+    private func gauge(_ symbol: String, _ percent: Int) -> some View {
         let side = Theme.pillHeight, bar: CGFloat = 3
         return Image(systemName: symbol)
             .font(.system(size: 14, weight: .medium))
-            .foregroundStyle(color)
+            .foregroundStyle(.white)
             .frame(width: side, height: side - bar)
             .padding(.bottom, bar)
             .overlay(alignment: .bottomLeading) {
                 ZStack(alignment: .leading) {
                     Rectangle().fill(.white.opacity(0.14))
-                    Rectangle().fill(color).frame(width: side * CGFloat(min(percent, 100)) / 100)
+                    Rectangle().fill(.white).frame(width: side * CGFloat(min(percent, 100)) / 100)
                 }
                 .frame(width: side, height: bar)
             }
@@ -135,7 +149,7 @@ struct WiFiView: View {
             .foregroundStyle(.white)
             .contentTransition(.symbolEffect(.replace))
             .animation(Theme.spring, value: connected)
-            .pill()
+            .contentShape(Rectangle())
             .onTapGesture { openSettings("com.apple.wifi-settings-extension") }
     }
 }
@@ -169,7 +183,7 @@ struct BatteryView: View {
                     .fill(.white.opacity(0.38))
                     .frame(width: 1.5, height: 4.5)
             }
-            .pill()
+            .contentShape(Rectangle())
             .help("\(percent)%")
             .onTapGesture { openSettings("com.apple.Battery-Settings.extension") }
             .animation(Theme.spring, value: percent)

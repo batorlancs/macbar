@@ -3,7 +3,7 @@ import SwiftUI
 /// The whole bar. Three layers share the width:
 ///   left    front app, numbered app slots
 ///   centre  Rex agents up to the notch, services after it
-///   right   keyboard, volume, memory, CPU, Wi-Fi, battery, date and time
+///   right   memory, CPU, then keyboard, volume, Wi-Fi, battery, date and time
 ///
 /// The pills sit at the bottom of the bar, level with the end of the notch.
 ///
@@ -28,11 +28,8 @@ struct BarView: View {
             }
             HStack(spacing: Config.pillSpacing) {
                 Spacer(minLength: 0)
-                KeyboardView()
-                VolumeView()
                 StatsView()
-                WiFiView()
-                BatteryView()
+                SystemGroupView()
                 ClockView()
             }
         }
