@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Front app in the orange pill, with its window count when it has several.
+/// Front app in the bright glass pill, with its window count when it has several.
 struct FrontAppView: View {
     private let apps = Apps.shared
 
@@ -21,12 +21,12 @@ struct FrontAppView: View {
                         .contentTransition(.numericText())
                         .padding(.horizontal, 4.5)
                         .frame(height: 16)
-                        .background(Capsule().fill(Theme.bg0.opacity(0.22)))
+                        .background(Capsule().fill(.white.opacity(0.2)))
                         .transition(.scale(scale: 0.5).combined(with: .opacity))
                 }
             }
-            .foregroundStyle(Theme.bg0)
-            .pill(fill: Theme.orange)
+            .foregroundStyle(.white)
+            .pill(bright: true)
             .animation(Theme.spring, value: apps.front)
             .animation(Theme.spring, value: apps.frontWindows)
         }

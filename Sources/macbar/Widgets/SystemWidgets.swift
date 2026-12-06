@@ -56,7 +56,7 @@ struct KeyboardView: View {
     }
 }
 
-/// Volume: only the speaker, whose waves follow the level. The number shows
+/// Volume: only the speaker, white like the system's, whose waves follow the level. The number shows
 /// for a moment whenever the volume changes. Click: Sound settings.
 struct VolumeView: View {
     private let volume = Volume.shared
@@ -70,7 +70,7 @@ struct VolumeView: View {
                 variableValue: Double(volume.percent) / 100
             )
             .font(Theme.symbol)
-            .foregroundStyle(volume.percent == 0 ? Theme.muted : Theme.blue)
+            .foregroundStyle(.white)
             .contentTransition(.symbolEffect(.replace))
             if showValue {
                 Text("\(volume.percent)")
@@ -95,36 +95,34 @@ struct VolumeView: View {
     }
 }
 
-/// Memory and CPU share a pill, each as a symbol with a level bar under it.
-/// Hover for the numbers.
+/// Memory and CPU, each in its own square: the symbol fills the square and
+/// a level bar runs along its bottom edge. Hover for the number.
 struct StatsView: View {
     private let stats = SystemStats.shared
 
     var body: some View {
-        HStack(spacing: 9) {
-            gauge("memorychip", Theme.orange, stats.memory)
-            gauge("cpu", Theme.violet, stats.cpu)
-        }
-        .pill()
-        .help("Memory \(stats.memory)%  CPU \(stats.cpu)%")
+        gauge("memorychip", Theme.orange, stats.memory).help("Memory \(stats.memory)%")
+        gauge("cpu", Theme.violet, stats.cpu).help("CPU \(stats.cpu)%")
     }
 
     private func gauge(_ symbol: String, _ color: Color, _ percent: Int) -> some View {
-        let width: CGFloat = 18
-        return VStack(spacing: 2) {
-            Image(systemName: symbol)
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(color)
-            Capsule()
-                .fill(.white.opacity(0.14))
-                .frame(width: width, height: 2.5)
-                .overlay(alignment: .leading) {
-                    Capsule()
-                        .fill(color)
-                        .frame(width: max(2.5, width * CGFloat(min(percent, 100)) / 100))
+        let side = Theme.pillHeight, bar: CGFloat = 3
+        return Image(systemName: symbol)
+            .font(.system(size: 14, weight: .medium))
+            .foregroundStyle(color)
+            .frame(width: side, height: side - bar)
+            .padding(.bottom, bar)
+            .overlay(alignment: .bottomLeading) {
+                ZStack(alignment: .leading) {
+                    Rectangle().fill(.white.opacity(0.14))
+                    Rectangle().fill(color).frame(width: side * CGFloat(min(percent, 100)) / 100)
                 }
-                .animation(Theme.spring, value: percent)
-        }
+                .frame(width: side, height: bar)
+            }
+            // Clip the bar to the pill's corners before the glass goes behind it.
+            .clipShape(RoundedRectangle(cornerRadius: Theme.pillRadius, style: .continuous))
+            .pill(padding: 0)
+            .animation(Theme.spring, value: percent)
     }
 }
 
@@ -134,7 +132,7 @@ struct WiFiView: View {
         let connected = WiFi.shared.connected
         Image(systemName: connected ? "wifi" : "wifi.slash")
             .font(Theme.symbol)
-            .foregroundStyle(connected ? Theme.aqua : Theme.muted)
+            .foregroundStyle(.white)
             .contentTransition(.symbolEffect(.replace))
             .animation(Theme.spring, value: connected)
             .pill()
@@ -142,52 +140,40 @@ struct WiFiView: View {
     }
 }
 
-/// Battery without a number: the fill follows the charge and takes its
-/// colour from it, a bolt shows on power. Click: Battery settings.
+/// Battery as the system draws it, without a number: the white part is the
+/// charge, a bolt shows on power, red below 10%. Click: Battery settings.
 struct BatteryView: View {
     private let battery = Battery.shared
 
     var body: some View {
         if let percent = battery.percent {
-            let width: CGFloat = 21, height: CGFloat = 10.5, inset: CGFloat = 2
+            let width: CGFloat = 24, height: CGFloat = 12
+            let low = percent < 10 && !battery.onAC
             HStack(spacing: 1) {
                 ZStack(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: 3.2, style: .continuous)
-                        .strokeBorder(Theme.subtext.opacity(0.7), lineWidth: 1)
-                    RoundedRectangle(cornerRadius: 1.6, style: .continuous)
-                        .fill(color(percent))
-                        .frame(width: max(2, (width - inset * 2) * CGFloat(percent) / 100))
-                        .padding(inset)
+                    Rectangle().fill(.white.opacity(0.38))
+                    Rectangle()
+                        .fill(low ? Theme.red : .white)
+                        .frame(width: max(2, width * CGFloat(percent) / 100))
                     if battery.onAC {
                         Image(systemName: "bolt.fill")
-                            .font(.system(size: 8, weight: .black))
-                            .foregroundStyle(.white)
-                            .shadow(color: .black.opacity(0.9), radius: 0.6)
+                            .font(.system(size: 8.5, weight: .black))
+                            .foregroundStyle(Theme.bg0)
                             .frame(width: width)
                             .transition(.scale.combined(with: .opacity))
                     }
                 }
                 .frame(width: width, height: height)
+                .clipShape(RoundedRectangle(cornerRadius: 3.8, style: .continuous))
                 RoundedRectangle(cornerRadius: 1, style: .continuous)
-                    .fill(Theme.subtext.opacity(0.7))
-                    .frame(width: 1.5, height: 4)
+                    .fill(.white.opacity(0.38))
+                    .frame(width: 1.5, height: 4.5)
             }
             .pill()
             .help("\(percent)%")
             .onTapGesture { openSettings("com.apple.Battery-Settings.extension") }
             .animation(Theme.spring, value: percent)
             .animation(Theme.spring, value: battery.onAC)
-        }
-    }
-
-    private func color(_ percent: Int) -> Color {
-        if battery.onAC { return Theme.yellow }
-        switch percent {
-        case 80...: return Theme.green
-        case 70...: return Theme.yellow
-        case 40...: return Theme.orange
-        case 10...: return Theme.red
-        default: return Theme.brightRed
         }
     }
 }
@@ -208,7 +194,7 @@ struct ClockView: View {
                 .contentTransition(.numericText())
                 .animation(Theme.spring, value: clock.time)
         }
-        .pill(fill: Theme.blue.opacity(0.4))
+        .pill(bright: true)
         .onTapGesture {
             Task { await Shell.run("/usr/bin/open", ["-b", "com.apple.iCal"]) }
         }

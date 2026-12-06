@@ -38,6 +38,9 @@ enum Theme {
     /// back the solid grey ones.
     static let glass = true
 
+    /// How much white the bright glass (front app, clock) carries.
+    static let brightGlass = 0.22
+
     /// Symbols inside a pill.
     static let symbol = Font.system(size: 12, weight: .semibold)
 
@@ -75,8 +78,9 @@ extension Color {
 }
 
 /// The rounded background every widget sits in. Brightens under the pointer.
+/// `bright` is the lighter glass of the front app and the clock.
 struct Pill: ViewModifier {
-    var fill: Color = Theme.bg4
+    var bright = false
     var padding: CGFloat = 8
     @State private var hovering = false
 
@@ -85,36 +89,36 @@ struct Pill: ViewModifier {
         content
             .padding(.horizontal, padding)
             .frame(height: Theme.pillHeight)
-            .modifier(PillBackground(fill: fill, hovering: hovering))
-        .brightness(hovering ? 0.05 : 0)
-        .contentShape(shape)
-        .onHover { hovering = $0 }
-        .animation(.easeOut(duration: 0.15), value: hovering)
+            .modifier(PillBackground(bright: bright, hovering: hovering))
+            .brightness(hovering ? 0.05 : 0)
+            .contentShape(shape)
+            .onHover { hovering = $0 }
+            .animation(.easeOut(duration: 0.15), value: hovering)
     }
 }
 
-/// Liquid Glass or a solid fill, by Theme.glass. Coloured pills (front app,
-/// time) keep their own colour under the glass: a glass tint would darken it.
+/// Liquid Glass or a solid fill, by Theme.glass. Bright glass is the same
+/// clear glass over a thin white wash, so the wallpaper still shows through.
 private struct PillBackground: ViewModifier {
-    var fill: Color
+    var bright: Bool
     var hovering: Bool
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: Theme.pillRadius, style: .continuous)
         if !Theme.glass {
             content
-                .background(shape.fill(fill))
+                .background(shape.fill(bright ? Theme.gray : Theme.bg4))
                 .overlay(shape.strokeBorder(.white.opacity(hovering ? 0.25 : 0.08), lineWidth: 0.5))
-        } else if fill == Theme.bg4 {
-            content.glassEffect(.clear, in: shape)
+        } else if bright {
+            content.background(shape.fill(.white.opacity(Theme.brightGlass))).glassEffect(.clear, in: shape)
         } else {
-            content.background(shape.fill(fill)).glassEffect(.clear, in: shape)
+            content.glassEffect(.clear, in: shape)
         }
     }
 }
 
 extension View {
-    func pill(fill: Color = Theme.bg4, padding: CGFloat = 8) -> some View {
-        modifier(Pill(fill: fill, padding: padding))
+    func pill(bright: Bool = false, padding: CGFloat = 8) -> some View {
+        modifier(Pill(bright: bright, padding: padding))
     }
 }
