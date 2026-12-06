@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// The whole bar. Three layers share the width:
-///   left    front app, numbered app slots
-///   centre  Rex agents up to the notch, services after it
+/// The whole bar. Two layers share the width:
+///   centre  left of the notch: the front app, then the Rex agents filling
+///           the space up to the notch. While option is held the numbered
+///           app slots take the agents' place. Right of the notch: services.
 ///   right   memory, CPU, then keyboard, volume, Wi-Fi, battery, date and time
 ///
 /// The pills sit at the bottom of the bar, level with the end of the notch.
@@ -10,17 +11,27 @@ import SwiftUI
 /// To add a widget, write a SwiftUI view and put it in one of the stacks.
 struct BarView: View {
     let geometry: BarGeometry
+    private let modifiers = Modifiers.shared
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            HStack(spacing: Config.pillSpacing) {
-                FrontAppView()
-                SlotsView()
-                Spacer(minLength: 0)
-            }
             HStack(alignment: .bottom, spacing: 0) {
-                RexView()
-                    .frame(maxWidth: .infinity, alignment: .trailing)
+                HStack(spacing: Config.pillSpacing) {
+                    FrontAppView()
+                    ZStack(alignment: .leading) {
+                        if modifiers.optionHeld {
+                            SlotsView()
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .transition(.blurReplace)
+                        } else {
+                            RexView()
+                                .transition(.blurReplace)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .animation(.spring(duration: 0.3, bounce: 0.15), value: modifiers.optionHeld)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 Color.clear
                     .frame(width: geometry.notchWidth, height: 0)
                 ServicesView()

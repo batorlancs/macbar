@@ -5,10 +5,27 @@ import SwiftUI
 /// A name takes the colour of its most urgent agent; the glyph after it is
 /// red = needs attention, spinner = working, green check = done. Idle shows
 /// no glyph. A click jumps to the agent that most needs attention.
+///
+/// The pill fills the space it is given (up to the notch). Names are shown in
+/// full while they fit in it, and get shorter step by step (Config.rexNameLimits) when it does not. Hover for
+/// the full names.
 struct RexView: View {
     private let rex = Rex.shared
 
     var body: some View {
+        ViewThatFits(in: .horizontal) {
+            ForEach(Config.rexNameLimits, id: \.self) { limit in
+                content(limit)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .pill()
+        .help(summary)
+        .onTapGesture { rex.focusAgent() }
+        .animation(Theme.spring, value: rex.status)
+    }
+
+    private func content(_ limit: Int) -> some View {
         HStack(spacing: 8) {
             switch rex.status {
             case .offline:
@@ -18,7 +35,7 @@ struct RexView: View {
             case .groups(let groups, let hidden):
                 ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
                     if index > 0 { divider }
-                    GroupView(group: group)
+                    GroupView(group: group, limit: limit)
                         .transition(.scale(scale: 0.8).combined(with: .opacity))
                 }
                 if hidden > 0 {
@@ -27,9 +44,6 @@ struct RexView: View {
                 }
             }
         }
-        .pill()
-        .onTapGesture { rex.focusAgent() }
-        .animation(Theme.spring, value: rex.status)
     }
 
     private var divider: some View {
@@ -39,10 +53,20 @@ struct RexView: View {
     private func note(_ text: String) -> some View {
         Text(text).font(Theme.font()).foregroundStyle(Theme.muted)
     }
+
+    /// Every repository with its worktrees, unshortened, for the tooltip.
+    private var summary: String {
+        guard case .groups(let groups, _) = rex.status else { return "" }
+        return groups.map { group in
+            let names = (group.main == nil ? [] : ["main"]) + group.worktrees.map(\.name)
+            return "\(group.name): \(names.joined(separator: ", "))"
+        }.joined(separator: "\n")
+    }
 }
 
 private struct GroupView: View {
     let group: Rex.Group
+    let limit: Int
 
     var body: some View {
         HStack(spacing: 5) {
@@ -73,7 +97,7 @@ private struct GroupView: View {
     }
 
     private func short(_ name: String) -> String {
-        name.count > Config.rexMaxNameLength ? name.prefix(Config.rexMaxNameLength - 1) + "…" : name
+        name.count > limit ? name.prefix(limit - 1) + "…" : name
     }
 
     private func color(_ priority: Rex.Priority?, idle: Color) -> Color {

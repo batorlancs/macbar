@@ -33,7 +33,8 @@ struct FrontAppView: View {
     }
 }
 
-/// Running apps in fixed numbered slots. Click or `macbar focus N` focuses slot N.
+/// Running apps in fixed numbered slots, shown while option is held.
+/// Click or `macbar focus N` focuses slot N.
 struct SlotsView: View {
     private let apps = Apps.shared
 

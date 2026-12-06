@@ -30,7 +30,10 @@ enum Config {
     static let rexBundleID = "com.superlogical.rex"
     static let rexMaxGroups = 5
     static let rexMaxWorktrees = 3
-    static let rexMaxNameLength = 8
+    /// Longest repository or worktree name, tried in this order: the widget
+    /// shows full names while they fit and shortens them step by step as the
+    /// space before the notch runs out.
+    static let rexNameLimits = [Int.max, 16, 12, 8, 5]
 
     // Status pill.
     static let tailscale = "/Applications/Tailscale.app/Contents/MacOS/Tailscale"
