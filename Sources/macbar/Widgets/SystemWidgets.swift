@@ -1,37 +1,58 @@
 import AppKit
 import SwiftUI
 
-/// Tailscale (with its active peer count), Docker, caffeinate and Keep Awake. Each symbol is coloured while its service runs, muted otherwise.
+/// Tailscale, Docker, caffeinate and Keep Awake. Only the ones that are on
+/// are shown.
+///
+/// Tailscale is its grid of nine dots, with one dot lit per active peer
+/// (all nine for nine or more).
 struct ServicesView: View {
     private let services = Services.shared
 
-    var body: some View {
-        HStack(spacing: 10) {
-            HStack(spacing: 4) {
-                light("circle.grid.3x3.fill", on: services.tailscale, color: .white)
-                if services.tailscale {
-                    Text("\(services.tailscalePeers)")
-                        .font(Theme.font())
-                        .monospacedDigit()
-                        .foregroundStyle(.white)
-                        .contentTransition(.numericText())
-                        .transition(.scale(scale: 0.5).combined(with: .opacity))
-                }
-            }
-            light("shippingbox.fill", on: services.docker, color: Theme.blue)
-            light("cup.and.saucer.fill", on: services.caffeinate, color: Theme.yellow)
-            light("moon.fill", on: services.keepAwake, color: Theme.red)
-        }
-        .animation(Theme.spring, value: services.tailscale)
-        .animation(Theme.spring, value: services.tailscalePeers)
+    /// Whether there is anything to show.
+    static var hasAny: Bool {
+        let services = Services.shared
+        return services.tailscale || services.docker || services.caffeinate || services.keepAwake
     }
 
-    private func light(_ symbol: String, on: Bool, color: Color) -> some View {
+    var body: some View {
+        HStack(spacing: 11) {
+            if services.tailscale {
+                PeerGrid(lit: services.tailscalePeers).transition(Self.appear)
+            }
+            if services.docker { light("shippingbox.fill", Theme.blue) }
+            if services.caffeinate { light("cup.and.saucer.fill", Theme.yellow) }
+            if services.keepAwake { light("moon.fill", Theme.red) }
+        }
+    }
+
+    private static let appear = AnyTransition.scale(scale: 0.4).combined(with: .opacity)
+
+    private func light(_ symbol: String, _ color: Color) -> some View {
         Image(systemName: symbol)
             .font(Theme.symbol)
-            .foregroundStyle(on ? color : Theme.muted)
-            .symbolEffect(.bounce, value: on)
-            .animation(.easeOut(duration: 0.25), value: on)
+            .foregroundStyle(color)
+            .transition(Self.appear)
+    }
+}
+
+/// Three by three dots; the first `lit` of them, row by row, are white.
+private struct PeerGrid: View {
+    let lit: Int
+
+    var body: some View {
+        VStack(spacing: 2) {
+            ForEach(0..<3, id: \.self) { row in
+                HStack(spacing: 2) {
+                    ForEach(0..<3, id: \.self) { column in
+                        Circle()
+                            .fill(.white.opacity(row * 3 + column < lit ? 1 : 0.28))
+                            .frame(width: 3.5, height: 3.5)
+                    }
+                }
+            }
+        }
+        .animation(Theme.spring, value: lit)
     }
 }
 
@@ -72,7 +93,7 @@ struct KeyboardView: View {
 struct VolumeView: View {
     private let volume = Volume.shared
     @State private var showValue = false
-    @State private var seen: Int?
+    @State private var hide: Task<Void, Never>?
 
     var body: some View {
         HStack(spacing: 4) {
@@ -96,12 +117,14 @@ struct VolumeView: View {
         .pointerTap { openSettings("com.apple.Sound-Settings.extension") }
         .animation(Theme.spring, value: showValue)
         .animation(Theme.spring, value: volume.percent)
-        .task(id: volume.percent) {
-            defer { seen = volume.percent }
-            guard seen != nil, seen != volume.percent else { return }
+        .onChange(of: volume.percent) {
+            // Every change restarts the countdown; only the last one hides.
             showValue = true
-            try? await Task.sleep(for: .seconds(1.5))
-            if !Task.isCancelled { showValue = false }
+            hide?.cancel()
+            hide = Task {
+                try? await Task.sleep(for: .seconds(1.5))
+                if !Task.isCancelled { showValue = false }
+            }
         }
     }
 }
@@ -138,13 +161,16 @@ struct StatsView: View {
 }
 
 /// Everything right of the notch in one group that runs to the edge of the
-/// screen: the services at its start, then memory and CPU, the system
-/// items and the clock at its end.
+/// screen, with its content at the far end: the services that are on,
+/// memory and CPU, the system items and the clock.
 struct RightView: View {
     var body: some View {
         HStack(spacing: 13) {
-            ServicesView()
             Spacer(minLength: 0)
+            if ServicesView.hasAny {
+                ServicesView()
+                PillDivider()
+            }
             StatsView()
             PillDivider()
             SystemGroupView()
@@ -152,6 +178,10 @@ struct RightView: View {
             ClockView()
         }
         .pill()
+        .animation(Theme.spring, value: Services.shared.tailscale)
+        .animation(Theme.spring, value: Services.shared.docker)
+        .animation(Theme.spring, value: Services.shared.caffeinate)
+        .animation(Theme.spring, value: Services.shared.keepAwake)
     }
 }
 

@@ -18,6 +18,7 @@ enum Config {
     /// Apps that have their own shortcut and never take a slot.
     static let hiddenApps: Set<String> = [
         "Ghostty", "Helium", "Microsoft Teams", "Microsoft Outlook", "Mail", "YouTube Music",
+        "Quiet Mail", "Rex",
     ]
     /// System processes that briefly take focus (permission prompts, login window).
     static let ignoredApps: Set<String> = [
