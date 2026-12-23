@@ -16,6 +16,8 @@ enum Config {
     // Spaceman workspaces.
     static let spaceman = "/opt/homebrew/bin/spaceman"
     static let spacemanBundleID = "anomaly.spaceman"
+    /// A workspace with more windows shows this many icons and a count of the rest.
+    static let workspaceMaxIcons = 4
     /// Where Spaceman saves which workspace is in front and what is on each.
     static let spacemanState = NSHomeDirectory() + "/Library/Application Support/Spaceman/workspace-state.json"
 

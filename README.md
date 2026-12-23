@@ -56,5 +56,5 @@ Pushed by the system: keyboard layout, volume, battery, Wi-Fi, clock, Rex agents
 `workspace-state.json`, which it replaces on every switch). Polled: CPU and memory (3s, read from
 the kernel), Tailscale and Docker (10s), caffeinate and Keep Awake (5s).
 
-The workspaces file is Spaceman's own, not a documented format: the numbers at the left of the
-bar go away when `Data/Spaceman.swift` can no longer read it.
+The workspaces file is Spaceman's own, not a documented format: the workspace cells at the left
+of the bar (number and window icons) go away when `Data/Spaceman.swift` can no longer read it.
