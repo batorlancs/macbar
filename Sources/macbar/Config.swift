@@ -13,6 +13,12 @@ enum Config {
     /// Space kept free in the middle of a display with a notch.
     static let notchWidth: CGFloat = 200
 
+    // Spaceman workspaces.
+    static let spaceman = "/opt/homebrew/bin/spaceman"
+    static let spacemanBundleID = "anomaly.spaceman"
+    /// Where Spaceman saves which workspace is in front and what is on each.
+    static let spacemanState = NSHomeDirectory() + "/Library/Application Support/Spaceman/workspace-state.json"
+
     // Rex agents.
     static let rex = "/opt/homebrew/bin/rex"
     static let rexBundleID = "com.superlogical.rex"

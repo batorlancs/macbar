@@ -52,5 +52,9 @@ The palette defaults to the dotfiles' `colors.toml`. `~/.config/macbar/colors.to
 ## Data sources
 
 Pushed by the system: keyboard layout, volume, battery, Wi-Fi, clock, Rex agents (a
-`rex do --all` listener that never starts a Rex server). Polled: CPU and memory (3s, read from the
-kernel), Tailscale and Docker (10s), caffeinate and Keep Awake (5s).
+`rex do --all` listener that never starts a Rex server), Spaceman's workspaces (a watch on its
+`workspace-state.json`, which it replaces on every switch). Polled: CPU and memory (3s, read from
+the kernel), Tailscale and Docker (10s), caffeinate and Keep Awake (5s).
+
+The workspaces file is Spaceman's own, not a documented format: the numbers at the left of the
+bar go away when `Data/Spaceman.swift` can no longer read it.
