@@ -1,5 +1,6 @@
 #!/bin/sh
-# Build macbar and (re)start it. Logs go to /tmp/macbar.log.
+# Build macbar, install it as ~/.local/bin/macbar and (re)start it. Logs go
+# to /tmp/macbar.log.
 #
 # Without Xcode, the macOS 27 SDK cannot build SwiftUI: its @State is a macro
 # whose compiler plugin only ships with Xcode. The 26 SDK of the Command Line
@@ -10,7 +11,18 @@ if ! xcode-select -p | grep -q Xcode && [ -d "$sdk" ]; then
     export SDKROOT="$sdk"
 fi
 swift build -c release || exit 1
-.build/release/macbar quit 2>/dev/null
-sleep 0.3
-nohup .build/release/macbar >/tmp/macbar.log 2>&1 &
-echo "macbar running (pid $!)"
+
+# The bar runs from ~/.local/bin, started at login by the LaunchAgent in the
+# dotfiles. With the agent loaded, restart through launchd; else start by hand.
+bin="$HOME/.local/bin/macbar"
+label="gui/$(id -u)/com.gergelybator.macbar"
+mkdir -p "$(dirname "$bin")"
+install -m 755 .build/release/macbar "$bin" || exit 1
+if launchctl print "$label" >/dev/null 2>&1; then
+    launchctl kickstart -k "$label" && echo "macbar restarted (LaunchAgent)"
+else
+    "$bin" quit 2>/dev/null
+    sleep 0.3
+    env -u REX_BLOCK nohup "$bin" >/tmp/macbar.log 2>&1 &
+    echo "macbar running (pid $!)"
+fi

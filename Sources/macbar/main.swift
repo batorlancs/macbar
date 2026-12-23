@@ -1,10 +1,9 @@
 import AppKit
 import SwiftUI
 
-// macbar            run the bar
-// macbar focus N    focus the app in slot N (Karabiner: option+N)
-// macbar trigger X  refresh a data source now: rex | windows
-// macbar quit       stop the running bar
+// macbar               run the bar
+// macbar trigger rex   reload the Rex agents now
+// macbar quit          stop the running bar
 
 enum IPC {
     static let name = Notification.Name("com.gergelybator.macbar.command")
@@ -14,13 +13,12 @@ let arguments = Array(CommandLine.arguments.dropFirst())
 if !arguments.isEmpty {
     let valid: Bool
     switch arguments[0] {
-    case "focus": valid = arguments.count == 2 && Int(arguments[1]) != nil
-    case "trigger": valid = arguments.count == 2 && ["rex", "windows"].contains(arguments[1])
+    case "trigger": valid = arguments.count == 2 && arguments[1] == "rex"
     case "quit": valid = arguments.count == 1
     default: valid = false
     }
     guard valid else {
-        FileHandle.standardError.write(Data("usage: macbar [focus N | trigger rex|windows | quit]\n".utf8))
+        FileHandle.standardError.write(Data("usage: macbar [trigger rex | quit]\n".utf8))
         exit(64)
     }
     DistributedNotificationCenter.default().postNotificationName(
@@ -119,9 +117,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func handle(_ command: [String]) {
         switch command.first {
-        case "focus": if let slot = command.dropFirst().first.flatMap(Int.init) { Apps.shared.focus(slot: slot) }
-        case "trigger" where command.last == "rex": Rex.shared.refresh()
-        case "trigger": Apps.shared.refreshSoon()
+        case "trigger": Rex.shared.refresh()
         case "quit": NSApp.terminate(nil)
         default: break
         }

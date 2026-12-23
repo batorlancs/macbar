@@ -6,12 +6,14 @@ an observable data source, so anything SwiftUI or AppKit can draw can go in the 
 ## Run
 
 ```sh
-./run                      # build (release) and start or restart the bar
-.build/release/macbar quit
+./run                      # build (release), install as ~/.local/bin/macbar, restart the bar
 ```
 
-Logs go to `/tmp/macbar.log`. The bar sits where sketchybar does, so hide that one while macbar
-runs: `sketchybar --bar hidden=on` (and `hidden=off` to get it back).
+The bar starts at login and is kept alive by the `com.gergelybator.macbar` LaunchAgent, which
+lives in the dotfiles; `./run` restarts it through launchd. Logs go to `/tmp/macbar.log`.
+macbar wants Accessibility permission (System Settings > Privacy & Security > Accessibility) to
+read the title of Rex's window; the grant is tied to the binary, so switch it off and on again
+after a rebuild.
 
 Without Xcode, `./run` builds against the macOS 26 SDK of the Command Line Tools: in the macOS 27
 SDK `@State` is a macro whose compiler plugin only ships with Xcode.
@@ -21,9 +23,8 @@ SDK `@State` is a macro whose compiler plugin only ships with Xcode.
 A running bar takes commands from the same binary:
 
 ```sh
-macbar focus 2          # focus the app in slot 2 (for Karabiner's option+N)
-macbar trigger windows  # recount windows now
 macbar trigger rex      # reload Rex agents now
+macbar quit             # stop the running bar
 ```
 
 ## Layout
@@ -31,7 +32,7 @@ macbar trigger rex      # reload Rex agents now
 | Path | What |
 |---|---|
 | `Sources/macbar/main.swift` | CLI, the panel, command handling |
-| `Sources/macbar/Config.swift` | sizes, app lists, paths, limits |
+| `Sources/macbar/Config.swift` | sizes, paths, limits |
 | `Sources/macbar/Theme.swift` | palette, fonts, `.pill()` |
 | `Sources/macbar/Pointer.swift` | hover and clicks for the bar |
 | `Sources/macbar/Data/` | data sources (`@Observable`, one shared instance each) |
@@ -50,7 +51,6 @@ The palette defaults to the dotfiles' `colors.toml`. `~/.config/macbar/colors.to
 
 ## Data sources
 
-Pushed by the system: front app, keyboard layout, volume, battery, Wi-Fi, clock, Rex agents (a
+Pushed by the system: keyboard layout, volume, battery, Wi-Fi, clock, Rex agents (a
 `rex do --all` listener that never starts a Rex server). Polled: CPU and memory (3s, read from the
-kernel), window counts (5s, plus every app switch; exact while the window-rules agent runs),
-Tailscale and Docker (10s), caffeinate and Keep Awake (5s).
+kernel), Tailscale and Docker (10s), caffeinate and Keep Awake (5s).

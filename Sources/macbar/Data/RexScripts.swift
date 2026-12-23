@@ -35,6 +35,8 @@ for _, event in ipairs {
   'terminal.process_changed',
   'block_closed',
   'window_closed',
+  -- Focus moved to another block or window: the bar clears "done" then.
+  'session_view_changed',
   'session_created',
   'session_destroyed',
 } do
@@ -94,12 +96,15 @@ local function directory(block_id, process)
 end
 
 local agents = {}
+-- The view revision of every session: it goes up when focus moves in it.
+local revisions = {}
 local sessions = rex.call('session.list')
 
 for _, session in ipairs(sessions and sessions.sessions or {}) do
   -- A script may only call into sessions it is attached to.
   rex.session.attach { session_id = session.session_id }
   local view = rex.session.view { session_id = session.session_id }
+  if view and view.revision then revisions[session.session_id] = view.revision end
   for _, window in ipairs(view and view.windows or {}) do
     local active = window.window_id == view.active_window_id
     for _, layer in ipairs(window.layers or {}) do
@@ -125,6 +130,7 @@ for _, session in ipairs(sessions and sessions.sessions or {}) do
             local info = dir and checkout_of(dir)
             agents[#agents + 1] = {
               session_id = session.session_id,
+              session = view.label or session.label,
               window_id = window.window_id,
               block_id = id,
               state = state,
@@ -140,7 +146,7 @@ for _, session in ipairs(sessions and sessions.sessions or {}) do
 end
 
 if not rex.args.focus then
-  return { agents = agents }
+  return { agents = agents, revisions = revisions }
 end
 
 -- group=NAME (and checkout=NAME) narrow the choice to one repository (and

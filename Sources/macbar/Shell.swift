@@ -14,6 +14,11 @@ enum Shell {
                 let process = Process()
                 process.executableURL = URL(fileURLWithPath: path)
                 process.arguments = arguments
+                // Started from a Rex pane, macbar inherits that pane's
+                // REX_BLOCK. Once the pane is gone, rex fails on it.
+                var environment = ProcessInfo.processInfo.environment
+                environment["REX_BLOCK"] = nil
+                process.environment = environment
                 let output = Pipe()
                 process.standardOutput = output
                 process.standardError = FileHandle.nullDevice

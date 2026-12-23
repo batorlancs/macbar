@@ -2,8 +2,7 @@ import SwiftUI
 
 /// The whole bar: one pill on each side of the notch, each running from the
 /// notch to its edge of the screen.
-///   left   the Rex agents. While option is held the numbered app slots
-///          take their place.
+///   left   the Rex agents
 ///   right  services, memory and CPU, keyboard, volume, Wi-Fi, battery,
 ///          date and time
 ///
@@ -13,22 +12,11 @@ import SwiftUI
 /// inside RightView.
 struct BarView: View {
     let geometry: BarGeometry
-    private let modifiers = Modifiers.shared
 
     var body: some View {
         HStack(alignment: .bottom, spacing: 0) {
-            ZStack(alignment: .leading) {
-                if modifiers.optionHeld {
-                    SlotsView()
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .transition(.blurReplace)
-                } else {
-                    RexView()
-                        .transition(.blurReplace)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .animation(.spring(duration: 0.3, bounce: 0.15), value: modifiers.optionHeld)
+            RexView()
+                .frame(maxWidth: .infinity, alignment: .leading)
             Color.clear
                 .frame(width: geometry.notchWidth, height: 0)
             RightView()
