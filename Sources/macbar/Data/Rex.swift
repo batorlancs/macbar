@@ -1,7 +1,8 @@
 import AppKit
 import Foundation
 
-/// Agent status from Rex, grouped by repository and worktree checkout.
+/// Agent status from Rex, by session label: `<repo>/<worktree>` is a worktree
+/// in the group `<repo>`, any other label is a group of its own.
 ///
 /// RexScripts.agents collects the agents. A long-running `rex do` listener
 /// pushes changes (`macbar trigger rex`); a slow poll covers anything missed.

@@ -38,6 +38,7 @@ for _, event in ipairs {
   -- Focus moved to another block or window: the bar clears "done" then.
   'session_view_changed',
   'session_created',
+  'session_label_changed',
   'session_destroyed',
 } do
   rex.on(event, trigger)
@@ -55,44 +56,17 @@ trigger()
 -- terminal's foreground process counts. working and blocked end with the
 -- process anyway.
 --
--- Each agent is grouped by the git repository its directory is in; a linked
--- worktree is a checkout of its repository, named by its directory. Outside
--- git the session's label is the group.
+-- Each agent goes by the label of the session it is in, whatever directory or
+-- branch it works on, so the bar shows the names Rex shows. The Rex config
+-- labels a project's sessions <repo> and <repo>/<worktree>.
 
 local terminal = 'com.superlogical.terminal'
 local rank = { blocked = 0, error = 0, working = 1, done = 2, idle = 3 }
 
-local function basename(path)
-  return path:match('([^/]+)/*$')
-end
-
-local function dirname(path)
-  return path:match('^(.*)/[^/]+/*$')
-end
-
-local repos = {}
-
-local function checkout_of(dir)
-  if repos[dir] ~= nil then return repos[dir] end
-
-  local info = false
-  local r = rex.exec { 'git', '-C', dir, 'rev-parse', '--path-format=absolute', '--git-common-dir', '--show-toplevel' }
-  if r and r.ok then
-    local common, top = r.stdout:match('^([^\n]+)\n([^\n]+)')
-    if common and top then
-      local root = basename(common) == '.git' and dirname(common) or common:gsub('%.git/*$', '')
-      info = { repo = basename(root), checkout = basename(top), main = top == root }
-    end
-  end
-  repos[dir] = info
-  return info
-end
-
-local function directory(block_id, process)
-  local cwd = process and process.foreground and process.foreground.cwd
-  if cwd then return cwd end
-  local pwd = rex.block.call(terminal, 'pwd', { block_id = block_id })
-  return pwd and pwd.pwd and pwd.pwd:match('^file://[^/]*(/.*)$')
+-- <repo>/<worktree> is a checkout of <repo>, any other label a group of its own.
+local function split(label)
+  local group, checkout = label:match('^([^/]+)/(.+)$')
+  return group or label, checkout or 'main'
 end
 
 local agents = {}
@@ -126,17 +100,17 @@ for _, session in ipairs(sessions and sessions.sessions or {}) do
             end
           end
           if state then
-            local dir = directory(id, process)
-            local info = dir and checkout_of(dir)
+            local label = view.label or session.label
+            local group, checkout = split(label)
             agents[#agents + 1] = {
               session_id = session.session_id,
-              session = view.label or session.label,
+              session = label,
               window_id = window.window_id,
               block_id = id,
               state = state,
               focused = active and window.focused_block_id == id,
-              group = info and info.repo or view.label or session.label,
-              checkout = (info and not info.main) and info.checkout or 'main',
+              group = group,
+              checkout = checkout,
             }
           end
         end
@@ -149,8 +123,8 @@ if not rex.args.focus then
   return { agents = agents, revisions = revisions }
 end
 
--- group=NAME (and checkout=NAME) narrow the choice to one repository (and
--- one of its checkouts).
+-- group=NAME (and checkout=NAME) narrow the choice to one project (and one
+-- of its checkouts).
 if rex.args.group then
   local kept = {}
   for _, agent in ipairs(agents) do
