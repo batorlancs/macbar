@@ -81,14 +81,14 @@ struct KeyboardView: View {
             .foregroundStyle(Theme.bg0)
             .padding(.horizontal, 3)
             .frame(minWidth: 18, minHeight: 15)
-            .background(RoundedRectangle(cornerRadius: 3.5, style: .continuous).fill(Theme.gray))
+            .background(RoundedRectangle(cornerRadius: 3.5, style: .continuous).fill(Theme.text))
             .contentShape(Rectangle())
             .pointerTap { keyboard.selectNext() }
             .animation(Theme.spring, value: keyboard.badge)
     }
 }
 
-/// Volume: only the speaker, in the grey of an idle agent like the rest of the right side, whose waves follow the level. The number shows
+/// Volume: only the speaker, whose waves follow the level. The number shows
 /// for a moment whenever the volume changes. Click: Sound settings.
 struct VolumeView: View {
     private let volume = Volume.shared
@@ -102,13 +102,13 @@ struct VolumeView: View {
                 variableValue: Double(volume.percent) / 100
             )
             .font(Theme.symbol)
-            .foregroundStyle(Theme.gray)
+            .foregroundStyle(Theme.text)
             .contentTransition(.symbolEffect(.replace))
             if showValue {
                 Text("\(volume.percent)")
                     .font(Theme.font())
                     .monospacedDigit()
-                    .foregroundStyle(Theme.gray)
+                    .foregroundStyle(Theme.text)
                     .contentTransition(.numericText())
                     .transition(.scale(scale: 0.4, anchor: .leading).combined(with: .opacity))
             }
@@ -191,7 +191,7 @@ struct WiFiView: View {
         let connected = WiFi.shared.connected
         Image(systemName: connected ? "wifi" : "wifi.slash")
             .font(Theme.symbol)
-            .foregroundStyle(Theme.gray)
+            .foregroundStyle(Theme.text)
             .contentTransition(.symbolEffect(.replace))
             .animation(Theme.spring, value: connected)
             .contentShape(Rectangle())
@@ -199,7 +199,7 @@ struct WiFiView: View {
     }
 }
 
-/// Battery as the system draws it, without a number: the grey part is the
+/// Battery as the system draws it, without a number: the solid part is the
 /// charge, a bolt shows on power, red below 10%. Click: Battery settings.
 struct BatteryView: View {
     private let battery = Battery.shared
@@ -210,9 +210,9 @@ struct BatteryView: View {
             let low = percent < 10 && !battery.onAC
             HStack(spacing: 1) {
                 ZStack(alignment: .leading) {
-                    Rectangle().fill(Theme.gray.opacity(0.45))
+                    Rectangle().fill(Theme.text.opacity(0.45))
                     Rectangle()
-                        .fill(low ? Theme.red : Theme.gray)
+                        .fill(low ? Theme.red : Theme.text)
                         .frame(width: max(2, width * CGFloat(percent) / 100))
                     if battery.onAC {
                         Image(systemName: "bolt.fill")
@@ -225,7 +225,7 @@ struct BatteryView: View {
                 .frame(width: width, height: height)
                 .clipShape(RoundedRectangle(cornerRadius: 3.8, style: .continuous))
                 RoundedRectangle(cornerRadius: 1, style: .continuous)
-                    .fill(Theme.gray.opacity(0.45))
+                    .fill(Theme.text.opacity(0.45))
                     .frame(width: 1.5, height: 4.5)
             }
             .contentShape(Rectangle())
@@ -244,11 +244,11 @@ struct ClockView: View {
         HStack(spacing: 7) {
             Text(clock.date)
                 .font(Theme.font())
-                .foregroundStyle(Theme.gray)
+                .foregroundStyle(Theme.text)
             Text(clock.time)
                 .font(Theme.font(13.5, .bold))
                 .monospacedDigit()
-                .foregroundStyle(Theme.gray)
+                .foregroundStyle(Theme.text)
                 .contentTransition(.numericText())
                 .animation(Theme.spring, value: clock.time)
         }
