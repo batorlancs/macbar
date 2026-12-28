@@ -2,6 +2,8 @@ import QuartzCore
 import SwiftUI
 
 /// Rex agents: one segment per repository, its worktrees after a branch mark.
+/// A repository has its art before its name (`Art`), dim while none of its
+/// agents has news.
 ///
 /// A name tells the state of its agent: red = needs attention, grey with
 /// three pulsing yellow dots after it = working, white with a blue dot after
@@ -10,7 +12,8 @@ import SwiftUI
 ///
 /// The pill fills the space it is given (up to the notch) and picks the
 /// richest form that fits: every name in full; then idle worktrees as dots;
-/// then shorter and shorter names (Config.rexNameLimits).
+/// then a repository's art alone, with the mark of its state and no name;
+/// then shorter and shorter names for the worktrees (Config.rexNameLimits).
 ///
 /// Click a repository or a worktree to jump to its agent, anywhere else in
 /// the pill for the agent that most needs attention. Resting the pointer on
@@ -21,11 +24,14 @@ struct RexView: View {
 
     private struct Level: Hashable {
         let collapseIdle: Bool
+        /// Whether a repository has its name after its art.
+        let names: Bool
         let limit: Int
     }
 
     private static let levels =
-        [Level(collapseIdle: false, limit: .max)] + Config.rexNameLimits.map { Level(collapseIdle: true, limit: $0) }
+        [Level(collapseIdle: false, names: true, limit: .max), Level(collapseIdle: true, names: true, limit: .max)]
+        + Config.rexNameLimits.map { Level(collapseIdle: true, names: false, limit: $0) }
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
@@ -52,7 +58,7 @@ struct RexView: View {
             case .groups(let groups, let hidden):
                 ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
                     if index > 0 { PillDivider() }
-                    GroupView(group: group, collapseIdle: level.collapseIdle, limit: level.limit)
+                    GroupView(group: group, collapseIdle: level.collapseIdle, names: level.names, limit: level.limit)
                         .transition(.scale(scale: 0.8).combined(with: .opacity))
                 }
                 if hidden > 0 {
@@ -71,12 +77,19 @@ struct RexView: View {
 private struct GroupView: View {
     let group: Rex.Group
     let collapseIdle: Bool
+    let names: Bool
     let limit: Int
+
+    /// No agent of it has news: none needs attention, works or is done.
+    private var quiet: Bool {
+        (group.main ?? 3) >= 3 && group.worktrees.allSatisfy { $0.priority >= 3 }
+    }
 
     var body: some View {
         HStack(spacing: 5) {
-            HStack(spacing: 5) {
-                StatusText(text: short(group.name), priority: group.main, size: 13, weight: .semibold)
+            HStack(spacing: 6) {
+                ArtView(name: group.name).opacity(quiet ? 0.5 : 1)
+                StatusText(text: names ? group.name : nil, priority: group.main, size: 13, weight: .semibold)
             }
             .frame(height: Theme.pillHeight)
             .contentShape(Rectangle())
@@ -139,9 +152,10 @@ extension Optional where Wrapped == Rex.Priority {
 /// A name in the colour of its agent's state: red needs attention, grey is
 /// working or idle, white is done (something new to look at). After the name
 /// of a working agent a StatusMark pulses; when the agent finishes, the mark
-/// turns into the blue dot of done.
+/// turns into the blue dot of done. With no name (art stands for it) the
+/// marks are all there is, and one that needs attention has a red dot.
 struct StatusText: View {
-    let text: String
+    let text: String?
     let priority: Rex.Priority?
     let size: CGFloat
     let weight: Font.Weight
@@ -156,14 +170,18 @@ struct StatusText: View {
 
     var body: some View {
         HStack(spacing: 5) {
-            Text(text)
-                .font(Theme.font(size, weight))
-                .foregroundStyle(color)
+            if let text {
+                Text(text)
+                    .font(Theme.font(size, weight))
+                    .foregroundStyle(color)
+            }
             // One view for both states, so going from working to done
             // morphs the dots instead of swapping one view for another.
             if priority == 1 || priority == 2 {
                 StatusMark(done: priority == 2, height: (size * 0.9).rounded())
                     .transition(.scale(scale: 0.3).combined(with: .opacity))
+            } else if text == nil, priority == 0 {
+                Circle().fill(Theme.red).frame(width: StatusMarkView.doneSize, height: StatusMarkView.doneSize)
             }
         }
     }

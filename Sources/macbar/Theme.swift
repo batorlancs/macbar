@@ -20,6 +20,7 @@ enum Theme {
     static let aqua = color("aqua", "#96b7b3")
     static let blue = color("blue", "#90b5c6")
     static let violet = color("violet", "#929fbf")
+    static let pink = color("pink", "#b59db6")
     static let brightRed = color("bright_red", "#e46876")
 
     static let pillHeight: CGFloat = 26

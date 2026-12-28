@@ -25,9 +25,10 @@ enum Config {
     static let rex = "/opt/homebrew/bin/rex"
     static let rexBundleID = "com.superlogical.rex"
     static let rexMaxGroups = 5
-    /// Longest repository or worktree name, tried in this order. The widget
-    /// shows every name in full while that fits. When it does not, idle
-    /// worktrees shrink to dots and the names left get these limits in turn.
+    /// Longest worktree name, tried in this order. The widget shows every
+    /// name in full while that fits. When it does not, idle worktrees shrink
+    /// to dots, then a repository is its art alone and the worktree names
+    /// left get these limits in turn.
     static let rexNameLimits = [Int.max, 16, 12, 8, 5]
 
     // Status pill.
