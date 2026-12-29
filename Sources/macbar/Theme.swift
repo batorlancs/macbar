@@ -1,14 +1,12 @@
 import SwiftUI
 
-/// Colours, fonts and the pill shape shared by every widget.
+/// Colours, fonts and sizes shared by every widget.
 ///
 /// The palette defaults to the dotfiles' colors.toml. A file at
 /// ~/.config/macbar/colors.toml with the same `token = "#rrggbb"` lines
 /// overrides any of them at startup.
 enum Theme {
     static let bg0 = color("bg0", "#0c0c0c")
-    static let bg4 = color("bg4", "#444444")
-    static let faint = color("faint", "#625e5a")
     static let muted = color("muted", "#7a7a7a")
     static let gray = color("gray", "#818181")
     static let subtext = color("subtext", "#a6a69c")
@@ -21,10 +19,8 @@ enum Theme {
     static let blue = color("blue", "#90b5c6")
     static let violet = color("violet", "#929fbf")
     static let pink = color("pink", "#b59db6")
-    static let brightRed = color("bright_red", "#e46876")
 
     static let pillHeight: CGFloat = 26
-    static let pillRadius: CGFloat = 8
     /// Set to a family name ("Iosevka Nerd Font") to leave the system font.
     static let fontFamily: String? = nil
 
@@ -34,18 +30,6 @@ enum Theme {
         }
         return .system(size: size, weight: weight)
     }
-
-    /// What the two groups of the bar sit in.
-    enum Container {
-        /// Nothing: text and symbols straight on the wallpaper.
-        case none
-        /// Liquid Glass pills: the wallpaper shows through them.
-        case glass
-        /// Solid grey pills.
-        case solid
-    }
-
-    static let container = Container.none
 
     /// Symbols inside a pill.
     static let symbol = Font.system(size: 13, weight: .semibold)
@@ -83,53 +67,15 @@ extension Color {
     }
 }
 
-/// What a group of widgets sits in, by Theme.container: nothing, Liquid
-/// Glass or a solid fill. A container brightens under the pointer.
-struct Pill: ViewModifier {
-    var padding: CGFloat = 8
-    @State private var hovering = false
-
-    func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: Theme.pillRadius, style: .continuous)
-        switch Theme.container {
-        case .none:
-            content
-                // Clear of the system's microphone dot in the corner.
-                .padding(.horizontal, 6)
-                .frame(height: Theme.pillHeight)
-                // Keeps light text readable on a bright wallpaper.
-                .shadow(color: .black.opacity(0.55), radius: 2, y: 0.5)
-        case .glass:
-            framed(content).glassEffect(.clear, in: shape).modifier(hover)
-        case .solid:
-            framed(content)
-                .background(shape.fill(Theme.bg4))
-                .overlay(shape.strokeBorder(.white.opacity(hovering ? 0.25 : 0.08), lineWidth: 0.5))
-                .modifier(hover)
-        }
-    }
-
-    private func framed(_ content: Content) -> some View {
-        content.padding(.horizontal, padding).frame(height: Theme.pillHeight)
-    }
-
-    private var hover: some ViewModifier { Hover(hovering: $hovering) }
-
-    private struct Hover: ViewModifier {
-        @Binding var hovering: Bool
-
-        func body(content: Content) -> some View {
-            content
-                .brightness(hovering ? 0.05 : 0)
-                .pointerHover { hovering = $0 }
-                .animation(.easeOut(duration: 0.15), value: hovering)
-        }
-    }
-}
-
 extension View {
-    func pill(padding: CGFloat = 8) -> some View {
-        modifier(Pill(padding: padding))
+    /// The height and margins of a group of widgets. It has no background:
+    /// text and symbols sit straight on the wallpaper.
+    func pill() -> some View {
+        // Clear of the system's microphone dot in the corner.
+        padding(.horizontal, 6)
+            .frame(height: Theme.pillHeight)
+            // Keeps light text readable on a bright wallpaper.
+            .shadow(color: .black.opacity(0.55), radius: 2, y: 0.5)
     }
 }
 

@@ -15,7 +15,7 @@ struct BarView: View {
 
     var body: some View {
         HStack(alignment: .bottom, spacing: 0) {
-            HStack(spacing: Theme.container == .none ? 0 : Config.pillSpacing) {
+            HStack(spacing: 0) {
                 WorkspaceView()
                 RexView()
             }

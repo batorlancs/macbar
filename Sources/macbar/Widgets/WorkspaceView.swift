@@ -22,11 +22,8 @@ struct WorkspaceView: View {
                             .transition(.scale(scale: 0.7).combined(with: .opacity))
                     }
                 }
-                // Without containers a line sets the workspaces apart from
-                // the widget that follows, as far from one as from the other.
-                if Theme.container == .none {
-                    PillDivider().padding(.leading, 6)
-                }
+                // As far from the workspaces as from the widget that follows.
+                PillDivider().padding(.leading, 6)
             }
             .pill()
         }

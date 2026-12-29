@@ -273,68 +273,100 @@ final class Services {
     private(set) var keepAwake = false
 
     private init() {
-        every(10) { [weak self] in await self?.updateNetwork() }
-        every(5) { [weak self] in await self?.updatePower() }
+        every(30) { [weak self] in await self?.updateTailscale() }
+        every(10) { [weak self] in await self?.updateDocker() }
+        every(5) { [weak self] in self?.updatePower() }
         NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
         ) { [weak self] _ in
             Task { @MainActor in
-                await self?.updateNetwork()
-                await self?.updatePower()
+                self?.updatePower()
+                await self?.updateDocker()
+                await self?.updateTailscale()
             }
         }
     }
 
-    private func updateNetwork() async {
-        async let status = Shell.run(Config.tailscale, ["status", "--json"])
-        // Ping the engine instead of listing containers; the timeout keeps
-        // calls from piling up when the engine is slow.
-        async let ping = Shell.run(
-            "/usr/bin/curl", ["-s", "--max-time", "2", "--unix-socket", Config.dockerSocket, "http://localhost/_ping"])
-
+    private func updateTailscale() async {
         var running = false
         var peers = 0
-        if let data = await status?.data(using: .utf8),
+        if let data = await Shell.run(Config.tailscale, ["status", "--json"])?.data(using: .utf8),
            let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
             running = json["BackendState"] as? String == "Running"
             peers = (json["Peer"] as? [String: [String: Any]] ?? [:]).values
                 .filter { $0["Active"] as? Bool == true }.count
         }
-        let engine = await ping == "OK"
         if tailscale != running { tailscale = running }
         if tailscalePeers != peers { tailscalePeers = peers }
+    }
+
+    private func updateDocker() async {
+        let engine = await Task.detached(priority: .utility) { Self.dockerAnswers() }.value
         if docker != engine { docker = engine }
     }
 
-    private func updatePower() async {
-        let awake = Self.hasKeepAwakeAssertion()
-        if keepAwake != awake { keepAwake = awake }
+    /// Whether the Docker engine answers a ping on its socket.
+    private nonisolated static func dockerAnswers() -> Bool {
+        let connection = socket(AF_UNIX, SOCK_STREAM, 0)
+        guard connection >= 0 else { return false }
+        defer { close(connection) }
+        // An engine that is slow counts as off, and must not hold the bar up.
+        var limit = timeval(tv_sec: 2, tv_usec: 0)
+        var on: Int32 = 1
+        setsockopt(connection, SOL_SOCKET, SO_RCVTIMEO, &limit, socklen_t(MemoryLayout<timeval>.size))
+        setsockopt(connection, SOL_SOCKET, SO_SNDTIMEO, &limit, socklen_t(MemoryLayout<timeval>.size))
+        setsockopt(connection, SOL_SOCKET, SO_NOSIGPIPE, &on, socklen_t(MemoryLayout<Int32>.size))
 
-        // Claude Code runs its own short `caffeinate` while working, so a
-        // caffeinate whose parent is claude does not count.
-        guard let output = await Shell.run("/bin/ps", ["-axo", "pid=,ppid=,comm="]) else { return }
-        var names: [Int: String] = [:]
-        var caffeinateParents: [Int] = []
-        for line in output.split(separator: "\n") {
-            let fields = line.split(separator: " ", maxSplits: 2, omittingEmptySubsequences: true)
-            guard fields.count == 3, let pid = Int(fields[0]), let parent = Int(fields[1]) else { continue }
-            let name = String(fields[2].split(separator: "/").last ?? "")
-            names[pid] = name
-            if name == "caffeinate" { caffeinateParents.append(parent) }
+        var address = sockaddr_un()
+        address.sun_family = sa_family_t(AF_UNIX)
+        let fits = withUnsafeMutableBytes(of: &address.sun_path) { path in
+            Config.dockerSocket.utf8.count < path.count && { path.copyBytes(from: Config.dockerSocket.utf8); return true }()
         }
-        let active = caffeinateParents.contains { names[$0] != "claude" }
+        let connected = withUnsafePointer(to: &address) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                connect(connection, $0, socklen_t(MemoryLayout<sockaddr_un>.size))
+            }
+        }
+        guard fits, connected == 0 else { return false }
+        let request = Array("GET /_ping HTTP/1.0\r\nHost: localhost\r\n\r\n".utf8)
+        guard send(connection, request, request.count, 0) == request.count else { return false }
+        // "HTTP/1.0 200 OK": the status is all that matters.
+        var answer = [UInt8](repeating: 0, count: 64)
+        let count = recv(connection, &answer, answer.count, 0)
+        return count > 0 && String(decoding: answer.prefix(count), as: UTF8.self)
+            .split(separator: " ").dropFirst().first == "200"
+    }
+
+    /// Keep Awake and caffeinate, from the system's list of what holds the
+    /// Mac awake.
+    private func updatePower() {
+        var awake = false
+        var active = false
+        var reference: Unmanaged<CFDictionary>?
+        guard IOPMCopyAssertionsByProcess(&reference) == kIOReturnSuccess,
+              let processes = reference?.takeRetainedValue() as NSDictionary? else { return }
+        for (key, value) in processes {
+            guard let pid = (key as? NSNumber)?.int32Value, let assertions = value as? [[String: Any]] else { continue }
+            if assertions.contains(where: { ($0["AssertName"] as? String)?.contains(Config.keepAwakeAssertion) == true }) {
+                awake = true
+            }
+            // Claude Code runs its own short `caffeinate` while working, so
+            // a caffeinate whose parent is claude does not count.
+            if !active, Self.name(of: pid) == "caffeinate" { active = Self.name(of: Self.parent(of: pid)) != "claude" }
+        }
+        if keepAwake != awake { keepAwake = awake }
         if caffeinate != active { caffeinate = active }
     }
 
-    private static func hasKeepAwakeAssertion() -> Bool {
-        var reference: Unmanaged<CFDictionary>?
-        guard IOPMCopyAssertionsByProcess(&reference) == kIOReturnSuccess,
-              let processes = reference?.takeRetainedValue() as NSDictionary? else { return false }
-        for case let assertions as [[String: Any]] in processes.allValues {
-            for assertion in assertions {
-                if (assertion["AssertName"] as? String)?.contains(Config.keepAwakeAssertion) == true { return true }
-            }
-        }
-        return false
+    private static func name(of pid: pid_t) -> String {
+        var name = [CChar](repeating: 0, count: 256)
+        proc_name(pid, &name, UInt32(name.count))
+        return String(cString: name)
+    }
+
+    private static func parent(of pid: pid_t) -> pid_t {
+        var info = proc_bsdinfo()
+        proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, Int32(MemoryLayout<proc_bsdinfo>.size))
+        return pid_t(info.pbi_ppid)
     }
 }

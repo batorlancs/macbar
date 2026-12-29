@@ -129,34 +129,30 @@ struct VolumeView: View {
     }
 }
 
-/// Memory and CPU: a small symbol with a thin meter beside it that fills
-/// from the bottom.
+/// Memory and CPU: a small symbol with the percentage in use after it.
 struct StatsView: View {
     private let stats = SystemStats.shared
 
     var body: some View {
-        HStack(spacing: 9) {
-            meter("memorychip", stats.memory)
-            meter("cpu", stats.cpu)
+        HStack(spacing: 10) {
+            percentage("memorychip", stats.memory)
+            percentage("cpu", stats.cpu)
         }
     }
 
-    private func meter(_ symbol: String, _ percent: Int) -> some View {
-        let height: CGFloat = 15
-        return HStack(spacing: 3.5) {
+    private func percentage(_ symbol: String, _ percent: Int) -> some View {
+        HStack(spacing: 4) {
             Image(systemName: symbol)
                 .font(.system(size: 12.5, weight: .medium))
-                .foregroundStyle(Theme.gray)
-            Capsule()
-                .fill(Theme.gray.opacity(0.3))
-                .frame(width: 3, height: height)
-                .overlay(alignment: .bottom) {
-                    Capsule()
-                        .fill(Theme.gray)
-                        .frame(height: max(3, height * CGFloat(min(percent, 100)) / 100))
-                }
-                .animation(Theme.spring, value: percent)
+            // As wide as two digits, so the bar keeps still between 9% and
+            // 10%. No transition: see ClockView.
+            Text("00%")
+                .hidden()
+                .overlay(alignment: .leading) { Text("\(percent)%").fixedSize() }
+                .font(Theme.font(12.5))
+                .monospacedDigit()
         }
+        .foregroundStyle(Theme.gray)
     }
 }
 
@@ -237,6 +233,10 @@ struct BatteryView: View {
 }
 
 /// Date and time, the date in the region's own order. Click: Calendar.
+///
+/// The time changes without a transition. Rolling digits are drawn in many
+/// sizes on the way, and the system's font cache keeps every one: on each
+/// minute that took almost a megabyte and most of the bar's CPU time.
 struct ClockView: View {
     private let clock = Clock.shared
 
@@ -249,8 +249,6 @@ struct ClockView: View {
                 .font(Theme.font(13.5, .bold))
                 .monospacedDigit()
                 .foregroundStyle(Theme.text)
-                .contentTransition(.numericText())
-                .animation(Theme.spring, value: clock.time)
         }
         .contentShape(Rectangle())
         .pointerTap {

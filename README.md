@@ -34,17 +34,20 @@ macbar quit             # stop the running bar
 | `Sources/macbar/main.swift` | CLI, the panel, command handling |
 | `Sources/macbar/Config.swift` | sizes, paths, limits |
 | `Sources/macbar/Theme.swift` | palette, fonts, `.pill()` |
-| `Sources/macbar/Pointer.swift` | hover and clicks for the bar |
+| `Sources/macbar/Pointer.swift` | clicks for the bar |
 | `Sources/macbar/Data/` | data sources (`@Observable`, one shared instance each) |
 | `Sources/macbar/Widgets/` | the views; `BarView.swift` arranges them |
 
 To add a widget: write a view, read a data source in its `body`, and put it inside `RightView`
 (the pill right of the notch), or end it with `.pill()` for a pill of its own in `BarView`.
 
-Hover and clicks: use `.pointerHover { inside in }` and `.pointerTap { }`, not SwiftUI's
-`onHover` and `onTapGesture`. The system keeps an invisible window over the top of the screen for
-the hidden menu bar, and it takes every pointer event there, so the bar watches the pointer
-system-wide instead (`Pointer.swift`). Tooltips (`.help`) do not work for the same reason.
+Clicks: use `.pointerTap { }`, not SwiftUI's `onTapGesture`. The system keeps an invisible window
+over the top of the screen for the hidden menu bar, and it takes every pointer event there, so the
+bar watches clicks system-wide instead (`Pointer.swift`). `onHover` and tooltips (`.help`) do not
+work for the same reason.
+
+Keep `.contentTransition(.numericText())` away from text that changes all the time: the system's
+font cache keeps every size the digits roll through, which made the bar grow by about 50 MB an hour.
 
 The palette defaults to the dotfiles' `colors.toml`. `~/.config/macbar/colors.toml` with the same
 `token = "#rrggbb"` lines overrides it at startup.
@@ -54,7 +57,8 @@ The palette defaults to the dotfiles' `colors.toml`. `~/.config/macbar/colors.to
 Pushed by the system: keyboard layout, volume, battery, Wi-Fi, clock, Rex agents (a
 `rex do --all` listener that never starts a Rex server), Spaceman's workspaces (a watch on its
 `workspace-state.json`, which it replaces on every switch). Polled: CPU and memory (3s, read from
-the kernel), Tailscale and Docker (10s), caffeinate and Keep Awake (5s).
+the kernel), Tailscale (30s, its command line program), Docker (10s, a ping on its socket),
+caffeinate and Keep Awake (5s, the system's list of power assertions).
 
 A Rex session has its art before its name: a picture of sixteen by sixteen pixels from
 `~/.config/rex/art/<name>.art`, or the two letters of a name that has no file, in a colour the

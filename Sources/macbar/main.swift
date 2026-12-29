@@ -39,17 +39,6 @@ final class BarPanel: NSPanel {
     override var canBecomeMain: Bool { false }
 }
 
-/// Hosts the SwiftUI views of a bar window and gives them a Pointer, which
-/// stands in for SwiftUI's hover and tap handling (see Pointer for why).
-final class BarHostingView: NSHostingView<AnyView> {
-    static func make(_ view: some View, underMenuBar: Bool = false) -> BarHostingView {
-        let pointer = Pointer()
-        let hosting = BarHostingView(rootView: AnyView(view.environment(pointer)))
-        PointerRouter.shared.add(hosting, pointer, underMenuBar: underMenuBar)
-        return hosting
-    }
-}
-
 @MainActor
 @Observable
 final class BarGeometry {
@@ -75,7 +64,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Above the desktop, below every normal window: a full screen app covers the bar.
         panel.level = NSWindow.Level(rawValue: NSWindow.Level.normal.rawValue - 1)
         panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenNone]
-        panel.contentView = BarHostingView.make(BarView(geometry: geometry), underMenuBar: true)
+        panel.contentView = NSHostingView(rootView: BarView(geometry: geometry))
+        Pointer.shared.watch(panel)
         place()
         panel.orderFrontRegardless()
 
@@ -112,7 +102,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panel.setFrame(
             NSRect(x: frame.minX, y: frame.maxY - height, width: frame.width, height: height),
             display: true)
-        geometry.notchWidth = notch > 0 ? Config.notchWidth : Config.pillSpacing
+        geometry.notchWidth = notch > 0 ? Config.notchWidth : Config.middleGap
     }
 
     private func handle(_ command: [String]) {

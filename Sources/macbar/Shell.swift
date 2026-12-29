@@ -18,6 +18,9 @@ enum Shell {
                 // REX_BLOCK. Once the pane is gone, rex fails on it.
                 var environment = ProcessInfo.processInfo.environment
                 environment["REX_BLOCK"] = nil
+                // Without a terminal around it, as under launchd, Tailscale's
+                // program takes itself for the app and fails.
+                environment["TAILSCALE_BE_CLI"] = "1"
                 process.environment = environment
                 let output = Pipe()
                 process.standardOutput = output

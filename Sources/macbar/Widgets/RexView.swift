@@ -16,11 +16,9 @@ import SwiftUI
 /// then shorter and shorter names for the worktrees (Config.rexNameLimits).
 ///
 /// Click a repository or a worktree to jump to its agent, anywhere else in
-/// the pill for the agent that most needs attention. Resting the pointer on
-/// the pill opens RexDetailView, the full list.
+/// the pill for the agent that most needs attention.
 struct RexView: View {
     private let rex = Rex.shared
-    @State private var frame = CGRect.zero
 
     private struct Level: Hashable {
         let collapseIdle: Bool
@@ -42,9 +40,6 @@ struct RexView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .pill()
         .pointerTap { rex.focus() }
-        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame = $0 }
-        .pointerHover { RexDetail.shared.pill(hovered: $0, frame: frame) }
-        .onDisappear { RexDetail.shared.pill(hovered: false, frame: frame) }
         .animation(Theme.spring, value: rex.status)
     }
 
@@ -121,7 +116,6 @@ private struct GroupView: View {
     }
 
     private func chip(_ worktree: Rex.Checkout) -> some View {
-        let color = Optional(worktree.priority).statusColor
         let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
         return StatusText(
             text: short(worktree.name), priority: worktree.priority, size: 11.5, weight: .medium
@@ -130,22 +124,12 @@ private struct GroupView: View {
         .frame(height: 20)
         // Glass keeps the name readable on any wallpaper; a worktree that
         // needs attention adds a red wash under it.
-        .background(shape.fill(color?.opacity(0.22) ?? .clear))
+        .background(shape.fill(worktree.priority == 0 ? Theme.red.opacity(0.22) : .clear))
         .glassEffect(.clear, in: shape)
     }
 
     private func short(_ name: String) -> String {
         name.count > limit ? name.prefix(limit - 1) + "…" : name
-    }
-}
-
-extension Optional where Wrapped == Rex.Priority {
-    /// Red for an agent that needs attention, nil for every other state.
-    var statusColor: Color? {
-        switch self {
-        case 0: Theme.red
-        default: nil
-        }
     }
 }
 
