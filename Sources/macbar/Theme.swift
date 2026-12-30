@@ -31,6 +31,11 @@ enum Theme {
         return .system(size: size, weight: weight)
     }
 
+    /// The text of the Rex agents: the terminal's font.
+    static func agentFont(_ size: CGFloat = 13, _ weight: Font.Weight = .medium) -> Font {
+        .custom("OpenMono Nerd Condensed", fixedSize: size).weight(weight)
+    }
+
     /// Symbols inside a pill.
     static let symbol = Font.system(size: 13, weight: .semibold)
 

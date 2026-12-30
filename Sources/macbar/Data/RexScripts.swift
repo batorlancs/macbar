@@ -102,12 +102,15 @@ for _, session in ipairs(sessions and sessions.sessions or {}) do
           if state then
             local label = view.label or session.label
             local group, checkout = split(label)
+            -- What it is working on: the title its program set.
+            local ok, title = pcall(rex.block.call, terminal, 'title', { session_id = session.session_id, block_id = id })
             agents[#agents + 1] = {
               session_id = session.session_id,
               session = label,
               window_id = window.window_id,
               block_id = id,
               state = state,
+              title = ok and title and title.title or '',
               focused = active and window.focused_block_id == id,
               group = group,
               checkout = checkout,
@@ -121,6 +124,15 @@ end
 
 if not rex.args.focus then
   return { agents = agents, revisions = revisions }
+end
+
+-- block=ID is one agent.
+if rex.args.block then
+  local kept = {}
+  for _, agent in ipairs(agents) do
+    if agent.block_id == rex.args.block then kept[1] = agent end
+  end
+  agents = kept
 end
 
 -- group=NAME (and checkout=NAME) narrow the choice to one project (and one

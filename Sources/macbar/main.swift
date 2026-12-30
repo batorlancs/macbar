@@ -3,6 +3,7 @@ import SwiftUI
 
 // macbar               run the bar
 // macbar trigger rex   reload the Rex agents now
+// macbar demo          play made-up agents through every state
 // macbar quit          stop the running bar
 
 enum IPC {
@@ -14,11 +15,11 @@ if !arguments.isEmpty {
     let valid: Bool
     switch arguments[0] {
     case "trigger": valid = arguments.count == 2 && arguments[1] == "rex"
-    case "quit": valid = arguments.count == 1
+    case "quit", "demo": valid = arguments.count == 1
     default: valid = false
     }
     guard valid else {
-        FileHandle.standardError.write(Data("usage: macbar [trigger rex | quit]\n".utf8))
+        FileHandle.standardError.write(Data("usage: macbar [trigger rex | demo | quit]\n".utf8))
         exit(64)
     }
     DistributedNotificationCenter.default().postNotificationName(
@@ -108,6 +109,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func handle(_ command: [String]) {
         switch command.first {
         case "trigger": Rex.shared.refresh()
+        case "demo": Rex.shared.demo()
         case "quit": NSApp.terminate(nil)
         default: break
         }

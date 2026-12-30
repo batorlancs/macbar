@@ -24,6 +24,7 @@ A running bar takes commands from the same binary:
 
 ```sh
 macbar trigger rex      # reload Rex agents now
+macbar demo             # play made-up agents through every state (34 seconds)
 macbar quit             # stop the running bar
 ```
 
@@ -66,6 +67,13 @@ name picks. When the names do not fit before the notch, the art stands alone, wi
 the session's state after it. The files are text, one letter a pixel (`Data/Art.swift` has the
 letters; pick's README has the whole format, and pick shows the same files); mine are in the
 dotfiles, and the bar sees a new one within ten seconds.
+
+After the name comes a mark for every agent of the session, in the order of its panes: pulsing
+yellow is working, blue is done and not looked at, red needs you. Idle agents, and done
+ones you have looked at, are not shown. When an agent finishes or needs you, its session's icon and
+name and its title push the row of agents up for a few seconds and shake a little, white when it is done and red
+when it needs you; several wait for their turn, and there is none for the agent that is in front
+of you. A click on a mark or the title goes to that agent's pane.
 
 The workspaces file is Spaceman's own, not a documented format: the workspace cells at the left
 of the bar (number and window icons) go away when `Data/Spaceman.swift` can no longer read it.

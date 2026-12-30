@@ -27,10 +27,15 @@ enum Config {
     static let rexBundleID = "com.superlogical.rex"
     static let rexMaxGroups = 5
     /// Longest worktree name, tried in this order. The widget shows every
-    /// name in full while that fits. When it does not, idle worktrees shrink
-    /// to dots, then a repository is its art alone and the worktree names
-    /// left get these limits in turn.
+    /// name in full while that fits. When it does not, a repository is its
+    /// art alone and the worktree names get these limits in turn.
     static let rexNameLimits = [Int.max, 16, 12, 8, 5]
+
+    /// A session with more agents shows this many marks and a count of the rest.
+    static let rexMaxMarks = 6
+    /// How long the banner of an agent that finished, or needs you, stays.
+    static let rexDoneSeconds = 5.0
+    static let rexNeedsYouSeconds = 8.0
 
     // Status pill.
     static let tailscale = "/Applications/Tailscale.app/Contents/MacOS/Tailscale"

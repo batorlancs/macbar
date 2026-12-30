@@ -23,7 +23,7 @@ struct WorkspaceView: View {
                     }
                 }
                 // As far from the workspaces as from the widget that follows.
-                PillDivider().padding(.leading, 6)
+                if Rex.shared.status != .empty { PillDivider().padding(.leading, 6) }
             }
             .pill()
         }
