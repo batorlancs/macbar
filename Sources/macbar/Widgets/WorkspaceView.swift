@@ -1,48 +1,52 @@
 import SwiftUI
 
-/// Spaceman's workspaces, like the switcher Spaceman shows on a switch: one
-/// cell for every workspace that holds a window, its number followed by the
-/// icons of its windows (tiles in reading order, then floating windows). The
-/// workspace in front sits in a chip with a white number and its icons in
-/// full colour; the others have a grey number and dimmed icons. The number
-/// is also the key that goes there (alt+number).
+/// Spaceman's workspaces: one dark capsule with the number of every workspace
+/// that holds a window. The one in front is a lighter segment that opens to
+/// show the icons of its windows (tiles in reading order, then floating
+/// windows); the others are a grey number alone. The capsule keeps them apart
+/// from the Rex agents, which sit straight on the wallpaper. The number is
+/// also the key that goes there (alt+number).
 ///
-/// Click a cell to switch to that workspace, an icon to go to that window.
+/// Click a number to switch to that workspace, an icon to go to that window.
 /// Nothing shows while Spaceman is not running.
 struct WorkspaceView: View {
     private let spaceman = Spaceman.shared
-    @Namespace private var chip
+    @Namespace private var segment
 
     var body: some View {
         if !spaceman.workspaces.isEmpty {
             HStack(spacing: 0) {
-                HStack(spacing: 2) {
-                    ForEach(spaceman.workspaces) { workspace in
-                        cell(workspace)
-                            .transition(.scale(scale: 0.7).combined(with: .opacity))
-                    }
+                ForEach(spaceman.workspaces) { workspace in
+                    cell(workspace)
+                        .transition(.scale(scale: 0.7).combined(with: .opacity))
                 }
-                // As far from the workspaces as from the widget that follows.
-                if Rex.shared.status != .empty { PillDivider().padding(.leading, 6) }
+            }
+            .padding(.horizontal, 2)
+            .background {
+                Capsule()
+                    .fill(.white.opacity(0.07))
+                    .strokeBorder(.white.opacity(0.09), lineWidth: 0.5)
+                    .frame(height: 22)
             }
             .pill()
+            // The gap to the agents, in place of a divider.
+            .padding(.trailing, 6)
         }
     }
 
     private func cell(_ workspace: Spaceman.Workspace) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
         let hidden = workspace.windows.count - Config.workspaceMaxIcons
-        return HStack(spacing: 4) {
+        return HStack(spacing: 5) {
             Text(String(workspace.number))
-                .font(Theme.font(12, .semibold).monospacedDigit())
+                .font(Theme.font(11.5, .semibold).monospacedDigit())
                 .foregroundStyle(workspace.active ? Theme.text : Theme.gray)
-            if !workspace.windows.isEmpty {
-                HStack(spacing: 1) {
+            if workspace.active, !workspace.windows.isEmpty {
+                HStack(spacing: 2) {
                     ForEach(workspace.windows.prefix(Config.workspaceMaxIcons)) { window in
                         Image(nsImage: spaceman.icon(of: window))
                             .resizable()
                             .interpolation(.high)
-                            .frame(width: 16, height: 16)
+                            .frame(width: 14, height: 14)
                             .pointerTap { spaceman.activate(workspace.number, window: window) }
                             .transition(.scale(scale: 0.5).combined(with: .opacity))
                     }
@@ -50,24 +54,20 @@ struct WorkspaceView: View {
                         Text("+\(hidden)").font(Theme.font(10.5)).foregroundStyle(Theme.gray)
                     }
                 }
-                .saturation(workspace.active ? 1 : 0.35)
-                .opacity(workspace.active ? 1 : 0.6)
+                .transition(.scale(scale: 0.5, anchor: .leading).combined(with: .opacity))
             }
         }
-        // Every cell has the chip's padding, so the row keeps its place
-        // when the chip moves to another workspace.
-        .padding(.horizontal, 6)
-        .frame(height: 20)
+        .padding(.horizontal, 8)
+        .frame(height: 18)
         .background {
             if workspace.active {
-                // The glass of the worktree chips, with a wash that shows on
-                // a dark wallpaper too. One chip that slides between cells.
-                shape.fill(.white.opacity(0.08))
-                    .glassEffect(.clear, in: shape)
-                    .matchedGeometryEffect(id: "active", in: chip)
+                // One segment that slides between the numbers.
+                Capsule().fill(.white.opacity(0.14))
+                    .matchedGeometryEffect(id: "active", in: segment)
             }
         }
         .frame(height: Theme.pillHeight)
+        .contentShape(Rectangle())
         .pointerTap { spaceman.activate(workspace.number) }
     }
 }
