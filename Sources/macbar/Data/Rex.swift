@@ -172,6 +172,7 @@ final class Rex {
         // An empty Lua table comes back as {}, not [].
         let agents = value as? [[String: Any]] ?? []
         let looked = look(at: agents, revisions: json["revisions"] as? [String: Int] ?? [:])
+        RexStates.write(agents, seen: seen)
 
         show(agents.compactMap { agent in
             guard let block = agent["block_id"] as? String, let group = agent["group"] as? String,
@@ -193,22 +194,32 @@ final class Rex {
         // An idle agent, or a done one that was looked at, is not shown.
         let agents = agents.filter { $0.state != .quiet }
         guard !agents.isEmpty else { return set(.empty) }
-        var groups = Dictionary(grouping: agents, by: \.group).map { name, agents in
-            let checkouts = Dictionary(grouping: agents, by: \.checkout).map { name, agents in
+        // The agents come in the order of Rex's sidebar, and the groups keep it.
+        var groups = Self.grouped(agents, by: \.group).map { name, agents in
+            let checkouts = Self.grouped(agents, by: \.checkout).map { name, agents in
                 Checkout(name: name, agents: agents.map { Agent(block: $0.block, state: $0.state) })
             }
             return Group(
                 name: name,
                 main: checkouts.first { $0.name == "main" },
-                worktrees: checkouts.filter { $0.name != "main" }.sorted { $0.name < $1.name })
+                worktrees: checkouts.filter { $0.name != "main" })
         }
         let hidden = max(0, groups.count - Config.rexMaxGroups)
         if hidden > 0 {
             // The ones left out are the ones with the least to say.
-            groups.sort { ($0.state.rawValue, $0.name) < ($1.state.rawValue, $1.name) }
-            groups.removeLast(hidden)
+            let kept = groups.enumerated()
+                .sorted { ($0.element.state.rawValue, $0.offset) < ($1.element.state.rawValue, $1.offset) }
+                .prefix(Config.rexMaxGroups).map(\.offset)
+            groups = kept.sorted().map { groups[$0] }
         }
-        set(.groups(groups.sorted { $0.name < $1.name }, hidden: hidden))
+        set(.groups(groups, hidden: hidden))
+    }
+
+    /// The agents by a name they share, the names in the order they first come.
+    private static func grouped(_ agents: [Found], by name: KeyPath<Found, String>) -> [(String, [Found])] {
+        let groups = Dictionary(grouping: agents, by: { $0[keyPath: name] })
+        var placed: Set<String> = []
+        return agents.map { $0[keyPath: name] }.filter { placed.insert($0).inserted }.map { ($0, groups[$0] ?? []) }
     }
 
     /// Makes news of the agents that finished or stopped for the user since

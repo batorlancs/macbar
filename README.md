@@ -68,12 +68,19 @@ the session's state after it. The files are text, one letter a pixel (`Data/Art.
 letters; pick's README has the whole format, and pick shows the same files); mine are in the
 dotfiles, and the bar sees a new one within ten seconds.
 
+The sessions stand in the order of Rex's sidebar, and moving one there moves it here. A repository
+stands where the first of its sessions does, with its worktrees after it in their order.
+
 After the name comes a mark for every agent of the session, in the order of its panes: pulsing
 yellow is working, blue is done and not looked at, red needs you. Idle agents, and done
 ones you have looked at, are not shown. When an agent finishes or needs you, its session's icon and
 name and its title push the row of agents up for a few seconds and shake a little, white when it is done and red
 when it needs you; several wait for their turn, and there is none for the agent that is in front
 of you. A click on a mark or the title goes to that agent's pane.
+
+The bar writes the state of every agent, as it shows it, to `~/Library/Caches/macbar/agents.json`
+at every load, every ten seconds or sooner but not during `macbar demo`: Rex's own words by block, but a done agent you have
+looked at is `idle`. vein takes its states from there.
 
 The workspaces file is Spaceman's own, not a documented format: the workspace cells at the left
 of the bar (number and window icons) go away when `Data/Spaceman.swift` can no longer read it.

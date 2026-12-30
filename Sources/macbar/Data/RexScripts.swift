@@ -39,6 +39,8 @@ for _, event in ipairs {
   'session_view_changed',
   'session_created',
   'session_label_changed',
+  -- Dragged to another place in Rex's sidebar.
+  'session_moved',
   'session_destroyed',
 } do
   rex.on(event, trigger)
@@ -59,6 +61,9 @@ trigger()
 -- Each agent goes by the label of the session it is in, whatever directory or
 -- branch it works on, so the bar shows the names Rex shows. The Rex config
 -- labels a project's sessions <repo> and <repo>/<worktree>.
+--
+-- They come in the order of Rex's sidebar: a repository stands where the first
+-- of its sessions does, with an agent or without, its main checkout first.
 
 local terminal = 'com.superlogical.terminal'
 local rank = { blocked = 0, error = 0, working = 1, done = 2, idle = 3 }
@@ -72,13 +77,18 @@ end
 local agents = {}
 -- The view revision of every session: it goes up when focus moves in it.
 local revisions = {}
+-- Where every repository stands: the place of its first session.
+local places = {}
 local sessions = rex.call('session.list')
 
-for _, session in ipairs(sessions and sessions.sessions or {}) do
+for place, session in ipairs(sessions and sessions.sessions or {}) do
   -- A script may only call into sessions it is attached to.
   rex.session.attach { session_id = session.session_id }
   local view = rex.session.view { session_id = session.session_id }
   if view and view.revision then revisions[session.session_id] = view.revision end
+  local label = view and view.label or session.label or ''
+  local group, checkout = split(label)
+  places[group] = places[group] or place
   for _, window in ipairs(view and view.windows or {}) do
     local active = window.window_id == view.active_window_id
     for _, layer in ipairs(window.layers or {}) do
@@ -100,8 +110,6 @@ for _, session in ipairs(sessions and sessions.sessions or {}) do
             end
           end
           if state then
-            local label = view.label or session.label
-            local group, checkout = split(label)
             -- What it is working on: the title its program set.
             local ok, title = pcall(rex.block.call, terminal, 'title', { session_id = session.session_id, block_id = id })
             agents[#agents + 1] = {
@@ -114,6 +122,9 @@ for _, session in ipairs(sessions and sessions.sessions or {}) do
               focused = active and window.focused_block_id == id,
               group = group,
               checkout = checkout,
+              -- Its place within the repository, then among all agents.
+              place = checkout == 'main' and 0 or place,
+              index = #agents + 1,
             }
           end
         end
@@ -121,6 +132,12 @@ for _, session in ipairs(sessions and sessions.sessions or {}) do
     end
   end
 end
+
+table.sort(agents, function(a, b)
+  if a.group ~= b.group then return places[a.group] < places[b.group] end
+  if a.place ~= b.place then return a.place < b.place end
+  return a.index < b.index
+end)
 
 if not rex.args.focus then
   return { agents = agents, revisions = revisions }
